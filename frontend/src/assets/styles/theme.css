@@ -1,0 +1,89 @@
+:root {
+  /* Primary : Bleu Froid */
+  --primary: oklch(0.55 0.18 240);
+  --primary-light: oklch(0.65 0.15 240);
+  --primary-foreground: oklch(0.985 0 0);
+
+  /* Statuts */
+  --success: oklch(0.62 0.19 150);
+  --warning: oklch(0.75 0.18 70);
+  --danger: oklch(0.60 0.22 25);
+  --destructive: var(--danger);
+  --destructive-foreground: oklch(0.985 0 0);
+
+  /* Surfaces */
+  --background: oklch(0.98 0.005 240);
+  --card: oklch(1 0 0);
+  --text: oklch(0.20 0.02 240);
+  --foreground: var(--text);
+  --card-foreground: var(--text);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--text);
+  --secondary: oklch(0.96 0.005 240);
+  --secondary-foreground: var(--text);
+  --muted: oklch(0.96 0.005 240);
+  --muted-foreground: oklch(0.55 0.01 240);
+  --accent: oklch(0.95 0.01 240);
+  --accent-foreground: var(--text);
+
+  /* Bordures */
+  --border: oklch(0.92 0.005 240);
+  --input: oklch(0.92 0.005 240);
+  --ring: var(--primary);
+
+  /* Graphiques */
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: var(--warning);
+  --chart-4: var(--danger);
+  --chart-5: oklch(0.556 0 0);
+
+  --radius: 0.5rem;
+
+  /* Sidebar */
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.95 0.01 240);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: oklch(0.92 0.005 240);
+  --sidebar-ring: var(--primary);
+}
+
+.dark {
+  --background: oklch(0.15 0.02 250);
+  --foreground: oklch(0.95 0.01 240);
+  --text: var(--foreground);
+  --card: oklch(0.20 0.02 250);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.20 0.02 250);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.65 0.15 240);
+  --primary-foreground: oklch(0.15 0.02 250);
+  --secondary: oklch(0.27 0.02 250);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.27 0.02 250);
+  --muted-foreground: oklch(0.70 0.01 240);
+  --accent: oklch(0.27 0.02 250);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.70 0.19 25);
+  --destructive-foreground: oklch(0.95 0.01 240);
+  --danger: var(--destructive);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: var(--warning);
+  --chart-4: var(--destructive);
+  --chart-5: oklch(0.556 0 0);
+  --sidebar: oklch(0.20 0.02 250);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: oklch(0.15 0.02 250);
+  --sidebar-accent: oklch(0.27 0.02 250);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: var(--primary);
+}

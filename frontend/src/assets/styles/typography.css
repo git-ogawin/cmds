@@ -1,0 +1,20 @@
+@layer base {
+  html {
+    font-family: 'Inter Variable', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply text-foreground;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading font-semibold tracking-tight;
+  }
+
+  /* Pour aligner parfaitement les chiffres dans les tableaux de comptabilité/caisse */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

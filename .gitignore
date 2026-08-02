@@ -1,0 +1,20 @@
+### Racine
+.env
+.DS_Store
+
+### Backend (Symfony)
+/backend/vendor/
+/backend/var/
+/backend/.env.local
+/backend/.env.local.php
+/backend/.env.*.local
+/backend/public/bundles/
+/backend/config/secrets/prod/prod.decrypt.private.php
+
+### Frontend (React / Vite)
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+
+### Docker
+docker/mysql/data/
