@@ -35,13 +35,35 @@ class Livraison
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $dateArrivee = null;
 
+    /*
+     * Informations concernant un incident éventuel.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $incidentType = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $incidentDescription = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dateIncident = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $incidentResolution = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dateResolutionIncident = null;
+
+
+
     /**
-     * Une meme tournee (un camion, un chauffeur) peut regrouper plusieurs
-     * transferts vers des magasins differents.
+     * Une même tournée peut regrouper plusieurs transferts.
      *
      * @var Collection<int, Transfert>
      */
-    #[ORM\OneToMany(targetEntity: Transfert::class, mappedBy: 'livraison')]
+    #[ORM\OneToMany(
+        targetEntity: Transfert::class,
+        mappedBy: 'livraison'
+    )]
     private Collection $transferts;
 
     public function __construct()
@@ -116,6 +138,67 @@ class Livraison
         return $this;
     }
 
+    public function getIncidentType(): ?string
+    {
+        return $this->incidentType;
+    }
+
+    public function setIncidentType(?string $incidentType): static
+    {
+        $this->incidentType = $incidentType;
+
+        return $this;
+    }
+
+    public function getIncidentDescription(): ?string
+    {
+        return $this->incidentDescription;
+    }
+
+    public function setIncidentDescription(?string $incidentDescription): static
+    {
+        $this->incidentDescription = $incidentDescription;
+
+        return $this;
+    }
+
+    public function getDateIncident(): ?\DateTimeImmutable
+    {
+        return $this->dateIncident;
+    }
+
+    public function setDateIncident(?\DateTimeImmutable $dateIncident): static
+    {
+        $this->dateIncident = $dateIncident;
+
+        return $this;
+    }
+
+    public function getIncidentResolution(): ?string
+    {
+        return $this->incidentResolution;
+    }
+
+    public function setIncidentResolution(?string $incidentResolution): static
+    {
+        $this->incidentResolution = $incidentResolution;
+
+        return $this;
+    }
+
+    public function getDateResolutionIncident(): ?\DateTimeImmutable
+    {
+        return $this->dateResolutionIncident;
+    }
+
+    public function setDateResolutionIncident(
+        ?\DateTimeImmutable $dateResolutionIncident
+    ): static {
+        $this->dateResolutionIncident = $dateResolutionIncident;
+
+        return $this;
+    }
+
     /**
      * @return Collection<int, Transfert>
      */
@@ -136,7 +219,10 @@ class Livraison
 
     public function removeTransfert(Transfert $transfert): static
     {
-        if ($this->transferts->removeElement($transfert) && $transfert->getLivraison() === $this) {
+        if (
+            $this->transferts->removeElement($transfert)
+            && $transfert->getLivraison() === $this
+        ) {
             $transfert->setLivraison(null);
         }
 

@@ -29,8 +29,14 @@ export function hasAnyRole(userRoles = [], required = []) {
 
 export function getHomeRoute(userRoles) {
   if (hasAnyRole(userRoles, [ROLES.ADMIN, ROLES.GERANT, ROLES.COMPTABLE])) return '/app/dashboard';
-  if (hasAnyRole(userRoles, [ROLES.CAISSIER])) return '/app/caisse';
+  if (hasAnyRole(userRoles, [ROLES.CAISSIER])) return '/app/encaissement';
   if (hasAnyRole(userRoles, [ROLES.VENDEUR])) return '/app/vendeur';
   if (hasAnyRole(userRoles, [ROLES.CHAUFFEUR])) return '/app/tournee';
   return '/'; // aucun rôle reconnu, jamais bloquant car "/" n'est pas protégé
+}
+export function estAutorise(rolesUtilisateur, rolesRequis, rolesExclus = []) {
+  if (rolesExclus.length > 0 && hasAnyRole(rolesUtilisateur, rolesExclus)) {
+    return false;
+  }
+  return hasAnyRole(rolesUtilisateur, rolesRequis);
 }

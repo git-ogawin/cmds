@@ -7,5 +7,6 @@ export const produitsApi = {
   },
   create: (data, token) => apiFetch('/api/produits', { method: 'POST', body: data, token }),
   update: (id, data, token) => apiFetch(`/api/produits/${id}`, { method: 'PUT', body: data, token }),
+  updatePrixGros: (id, prixVenteGros, token) => apiFetch(`/api/produits/${id}/prix-gros`, { method: 'PATCH', body: { prixVenteGros }, token }),
   archive: (id, token) => apiFetch(`/api/produits/${id}`, { method: 'DELETE', token }),
 };

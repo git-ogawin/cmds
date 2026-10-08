@@ -18,7 +18,11 @@ import ContactPage from './features/vitrine/pages/ContactPage';
 
 // Pages Auth & Dashboard
 import { LoginPage } from './features/auth/pages/LoginPage';
+import { MotDePasseOubliePage } from './features/auth/pages/MotDePasseOubliePage';
+import { NouveauMotDePassePage } from './features/auth/pages/NouveauMotDePassePage';
 import DashboardPage from './features/dashboard/pages/DashboardPage';
+import VentesDetailleesPage from './features/dashboard/pages/VentesDetailleesPage';
+import PertesDetailleesPage from './features/dashboard/pages/PertesDetailleesPage';
 
 // Pages Back-Office
 import MagasinsPage from './features/magasins/pages/MagasinsPage';
@@ -30,8 +34,10 @@ import LivraisonsAdminPage from './features/livraisons/pages/LivraisonsAdminPage
 import UtilisateursPage from './features/utilisateurs/pages/UtilisateursPage';
 
 // Pages Spécifiques (Plein écran)
-import CaissierPage from './features/ventes/pages/CaissierPage';
+import EncaissementPage from './features/ventes/pages/EncaissementPage';
 import VendeurPage from './features/ventes/pages/VendeurPage';
+import HistoriqueVentesPage from './features/ventes/pages/HistoriqueVentesPage';
+import CaissierPage from './features/ventes/pages/CaissierPage';
 import ChauffeurPage from './features/livraisons/pages/ChauffeurPage';
 
 export default function App() {
@@ -50,6 +56,8 @@ export default function App() {
 
           {/* --- AUTHENTIFICATION --- */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/mot-de-passe-oublie" element={<MotDePasseOubliePage />} />
+          <Route path="/nouveau-mot-de-passe/:token" element={<NouveauMotDePassePage />} />
 
           {/* --- BACK-OFFICE AVEC SIDEBAR (AppLayout) --- */}
           {/* 1. Vérifie que l'user est connecté et a un rôle Back-Office */}
@@ -74,14 +82,28 @@ export default function App() {
                 <Route path="/app/livraisons" element={<LivraisonsAdminPage />} />
               </Route>
 
+              <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.GERANT, ROLES.COMPTABLE]} />}>
+                <Route path="/app/rapports/ventes" element={<VentesDetailleesPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.COMPTABLE, ROLES.GERANT]} />}>
+                <Route path="/app/rapports/pertes" element={<PertesDetailleesPage />} />
+              </Route>
+
+              {/* --- ON AJOUTE LA CAISSE ICI POUR LE GÉRANT --- */}
+              <Route element={<ProtectedRoute roles={[ROLES.GERANT]} rolesExclus={[ROLES.ADMIN]} />}>
+                <Route path="/app/caisse" element={<CaissierPage />} />
+              </Route>
+
             </Route>
           </Route>
 
           {/* --- INTERFACES SPECIFIQUES (Plein écran, sans sidebar) --- */}
-          <Route element={<ProtectedRoute roles={[ROLES.CAISSIER, ROLES.VENDEUR, ROLES.CHAUFFEUR]} />}>
+          <Route element={<ProtectedRoute roles={[ROLES.GERANT, ROLES.CAISSIER, ROLES.VENDEUR, ROLES.CHAUFFEUR]} />}>
             <Route element={<FullscreenLayout />}>
               <Route element={<ProtectedRoute roles={[ROLES.CAISSIER]} />}>
-                <Route path="/app/caisse" element={<CaissierPage />} />
+                <Route path="/app/encaissement" element={<EncaissementPage />} />
+                <Route path="/app/ventes/historique" element={<HistoriqueVentesPage />}/>
               </Route>
               <Route element={<ProtectedRoute roles={[ROLES.VENDEUR]} />}>
                 <Route path="/app/vendeur" element={<VendeurPage />} />

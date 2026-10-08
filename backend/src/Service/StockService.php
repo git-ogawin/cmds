@@ -39,7 +39,7 @@ class StockService
         if (bccomp($stock->getQuantite(), $quantite, 3) < 0) {
             throw new \DomainException(sprintf(
                 'Stock insuffisant pour "%s" au magasin "%s" (disponible : %s, demandé : %s).',
-                $produit->getNom(),
+                $produit->getCategorie(),
                 $magasin->getNom(),
                 $stock->getQuantite(),
                 $quantite

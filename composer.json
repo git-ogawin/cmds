@@ -6,6 +6,7 @@
         "symfony/property-access": "^7.4",
         "symfony/property-info": "^7.4",
         "symfony/http-client": "^7.4",
-        "lexik/jwt-authentication-bundle": "^3.2"
+        "lexik/jwt-authentication-bundle": "^3.2",
+        "symfony/mailer": "^7.4"
     }
 }

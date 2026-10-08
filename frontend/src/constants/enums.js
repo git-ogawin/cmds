@@ -6,6 +6,7 @@ import { Mail } from "lucide-react";
 
 // Miroir de App\Enum\StatutVente
 export const STATUT_VENTE = {
+  COMMANDEE: 'commandee',
   PAYEE: 'payee',
   LIVREE: 'livree',
   ANNULEE: 'annulee',
@@ -26,9 +27,10 @@ export const TYPE_MAGASIN = {
 // Miroir de App\Enum\StatutLivraison
 export const STATUT_LIVRAISON = {
   EN_PREPARATION: 'en_preparation',
-  EN_COURS: 'en_cours',
+  EN_ROUTE: 'en_route',
   LIVREE: 'livree',
   INCIDENT: 'incident',
+  ANNULE: 'annule',
 };
 
 // Miroir de App\Enum\StatutTransfert
@@ -60,7 +62,12 @@ export const UNITES_MESURE = [
 // Informations de l'entreprise (pour les tickets PDF, factures, etc.)
 export const COMPANY_INFO = {
   nom: "CMDS SARL",
-  slogan: "Produits congelés & distribution",
-  ifu: "3202465734332", // <-- REMPLACE PAR LE VRAI IFU DE L'ENTREPRISE
-  contact: "Tél : 01 96 14 87 51\ 01 68 31 66 34",
+  slogan: "Honorez l'Afrique Dans la Grandeur",
+  adresse: "Okedaman, Bénin",
+  ifu: "3202465734332",
+  contact: "Tél : 01 96 14 87 51 / 01 68 31 66 34",
+  email: "no-reply@cmds.bj",
+  site: "www.cmds.bj",
+
+  logo: "/images/logo.png",
 };

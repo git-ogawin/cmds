@@ -6,8 +6,11 @@ namespace App\Controller\Api;
 
 use App\Repository\MagasinRepository;
 use App\Repository\StockRepository;
+use App\Service\PrivilegeMagasinCentral;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -19,24 +22,34 @@ class StockController extends AbstractController
         private readonly StockRepository $stocks,
         private readonly MagasinRepository $magasins,
         private readonly EntityManagerInterface $em,
+        // constructeur : ajouter
+        private readonly PrivilegeMagasinCentral $privileges,
     ) {
     }
 
     #[Route('/magasin/{magasinId}', name: 'api_stock_by_magasin', methods: ['GET'])]
-    public function byMagasin(string $magasinId): JsonResponse
-    {
-        $this->denyAccessUnlessGranted('ROLE_GERANT');
+   public function byMagasin(string $magasinId, #[CurrentUser] User $user): JsonResponse
+{
+    $this->denyAccessUnlessGranted('ROLE_GERANT');
 
-        $magasin = $this->magasins->find($magasinId);
-        if (!$magasin) {
-            throw $this->createNotFoundException('Magasin introuvable.');
-        }
+    $magasin = $this->magasins->find($magasinId);
+    if (!$magasin) {
+        throw $this->createNotFoundException('Magasin introuvable.');
+    }
+
+    if (!$this->privileges->verifier($user)) {
         $this->denyAccessUnlessGranted('VIEW', $magasin);
+    }
+               $stocks = $this->stocks->createQueryBuilder('s')
+            ->andWhere('s.magasin = :magasinId')->setParameter('magasinId', $magasinId, 'uuid')
+            ->getQuery()->getResult();
 
-        $stocks = $this->stocks->findBy(['magasin' => $magasin]);
-
-        return $this->json(array_map(fn ($s) => [
+               return $this->json(array_map(fn ($s) => [
             'id' => (string) $s->getId(),
+            'magasin' => [
+                'id' => (string) $s->getMagasin()->getId(),
+                'nom' => $s->getMagasin()->getNom(),
+            ],
             'produit' => [
                 'id' => (string) $s->getProduit()->getId(),
                 'nom' => $s->getProduit()->getNom(),

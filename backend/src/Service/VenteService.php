@@ -46,7 +46,7 @@ class VenteService
             $vente->setCaissier($caissier);
             $vente->setType($type);
             $vente->setNumero($this->numeroGenerator->generer($magasin));
-            $vente->setStatut(StatutVente::PAYEE);
+            $vente->setStatut(StatutVente::COMMANDEE); // La vente est créée mais pas encore payée ni livrée
             $vente->setClientNom($clientNom ?: null);
             $vente->setClientPrenom($clientPrenom ?: null);
             $vente->setClientTelephone($clientTelephone ?: null);
@@ -71,7 +71,7 @@ class VenteService
 
                 // ON NE DÉCRÉMENTE PLUS ICI, ON VÉRIFIE JUSTE
                 if (!$this->stockService->aSuffisamment($produit, $magasin, $quantiteStock)) {
-                    throw new \DomainException(sprintf('Stock insuffisant pour "%s".', $produit->getNom()));
+                    throw new \DomainException(sprintf('Stock insuffisant pour "%s".', $produit->getCategorie()));
                 }
 
                 $ligne = new LigneVente();
@@ -110,7 +110,7 @@ class VenteService
 
                 // Sécurité ultime avant de décrémenter
                 if (!$this->stockService->aSuffisamment($ligne->getProduit(), $vente->getMagasin(), $quantiteStock)) {
-                    throw new \DomainException(sprintf('Stock insuffisant pour livrer "%s".', $ligne->getProduit()->getNom()));
+                    throw new \DomainException(sprintf('Stock insuffisant pour livrer "%s".', $ligne->getProduit()->getCategorie()));
                 }
 
                 $this->stockService->decrementer(
@@ -139,10 +139,21 @@ class VenteService
         $this->em->flush();
     }
 
+
+
+     public function encaisser(Vente $vente): void
+    {
+        if ($vente->getStatut() !== StatutVente::COMMANDEE) {
+            throw new \DomainException('Seule une commande peut être encaissée.');
+        }
+        $vente->setStatut(StatutVente::PAYEE);
+        $this->em->flush();
+    }
+
     public function modifier(Vente $vente, array $lignesPayload): Vente
     {
-        if ($vente->getStatut() !== StatutVente::PAYEE) {
-            throw new \DomainException('Seule une vente payée, pas encore livrée, peut être modifiée.');
+    if ($vente->getStatut() === StatutVente::LIVREE) {
+            throw new \DomainException('Seule une vente, pas encore livrée, peut être modifiée.');
         }
         if (empty($lignesPayload)) {
             throw new \DomainException('Une vente doit contenir au moins une ligne.');
@@ -166,13 +177,13 @@ class VenteService
                 $typeLigne = isset($ligneData['type']) ? TypeVente::tryFrom($ligneData['type']) ?? $vente->getType() : $vente->getType();
 
                 if (bccomp($quantite, '0', 3) <= 0) {
-                    throw new \DomainException(sprintf('Quantité invalide pour "%s".', $produit->getNom()));
+                    throw new \DomainException(sprintf('Quantité invalide pour "%s".', $produit->getCategorie()));
                 }
 
                 $quantiteStock = $this->convertirEnUniteGros($produit, $quantite, $typeLigne);
 
                 if (!$this->stockService->aSuffisamment($produit, $vente->getMagasin(), $quantiteStock)) {
-                    throw new \DomainException(sprintf('Stock insuffisant pour "%s".', $produit->getNom()));
+                    throw new \DomainException(sprintf('Stock insuffisant pour "%s".', $produit->getCategorie()));
                 }
 
                 $ligne = new LigneVente();
@@ -198,7 +209,7 @@ class VenteService
         });
     }
 
-    private function convertirEnUniteGros(Produit $produit, string $quantite, TypeVente $type): string
+    public function convertirEnUniteGros(Produit $produit, string $quantite, TypeVente $type): string
     {
         if ($type === TypeVente::GROS) {
             return $quantite;
@@ -211,4 +222,6 @@ class VenteService
 
         return bcdiv($quantite, (string) $equivalence, 3);
     }
+
+
 }

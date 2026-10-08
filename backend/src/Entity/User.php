@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\UserRepository;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Doctrine\ORM\Mapping as ORM;
+use InvalidArgumentException;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
-#[ORM\Table(name: '`user`')]
-#[ORM\UniqueConstraint(name: 'uniq_user_email', columns: ['email'])]
-#[UniqueEntity(fields: ['email'], message: 'Cette adresse e-mail est déjà utilisée.')]
+#[ORM\Table(name: 'user')]
+#[ORM\UniqueConstraint(
+    name: 'uniq_user_email',
+    columns: ['email']
+)]
+#[UniqueEntity(
+    fields: ['email'],
+    message: 'Cette adresse e-mail est déjà utilisée.'
+)]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
-    /** @var list<string> */
     public const ASSIGNABLE_ROLES = [
         'ROLE_ADMIN',
         'ROLE_GERANT',
@@ -32,29 +38,34 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'uuid', unique: true)]
     private Uuid $id;
 
-    #[ORM\Column(length: 180)]
-    #[Assert\NotBlank]
-    #[Assert\Email]
+    #[ORM\Column(length: 180, unique: true)]
+    #[Assert\NotBlank(message: 'L’adresse e-mail est obligatoire.')]
+    #[Assert\Email(message: 'L’adresse e-mail n’est pas valide.')]
     #[Assert\Length(max: 180)]
     private string $email;
 
     #[ORM\Column(length: 255)]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'Le nom est obligatoire.')]
     #[Assert\Length(max: 255)]
     private string $nom;
 
     #[ORM\Column(length: 255)]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'Le prénom est obligatoire.')]
     #[Assert\Length(max: 255)]
     private string $prenom;
 
-    /** @var string[] */
     #[ORM\Column(type: 'json')]
-    #[Assert\All([new Assert\Choice(choices: self::ASSIGNABLE_ROLES)])]
+    #[Assert\All([
+        new Assert\Choice(
+            choices: self::ASSIGNABLE_ROLES,
+            message: 'Ce rôle n’est pas autorisé.'
+        )
+    ])]
     private array $roles = [];
 
     #[ORM\Column]
     private string $password;
+
     #[ORM\Column(length: 15, nullable: true)]
     #[Assert\Regex(
         pattern: '/^01[0-9]{8}$/',
@@ -62,12 +73,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     )]
     private ?string $telephone = null;
 
-
-    #[ORM\ManyToOne(targetEntity: Magasin::class, inversedBy: 'utilisateurs')]
+    #[ORM\ManyToOne(
+        targetEntity: Magasin::class,
+        inversedBy: 'utilisateurs'
+    )]
     #[ORM\JoinColumn(nullable: true)]
     private ?Magasin $magasin = null;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => true])]
     private bool $actif = true;
 
     public function __construct()
@@ -87,7 +100,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function setEmail(string $email): static
     {
-        $this->email = strtolower(trim($email));
+        $this->email = mb_strtolower(trim($email));
 
         return $this;
     }
@@ -116,33 +129,32 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * Identifiant visuel qui represente cet utilisateur (utilise par Symfony Security).
-     */
     public function getUserIdentifier(): string
     {
         return $this->email;
     }
 
-    /**
-     * @return string[]
-     */
     public function getRoles(): array
     {
         $roles = $this->roles;
         $roles[] = 'ROLE_USER';
 
-        return array_unique($roles);
+        return array_values(array_unique($roles));
     }
 
-    /**
-     * @param string[] $roles
-     */
     public function setRoles(array $roles): static
     {
         foreach ($roles as $role) {
-            if (!is_string($role) || !in_array($role, self::ASSIGNABLE_ROLES, true)) {
-                throw new \InvalidArgumentException(sprintf('Le rôle "%s" n’est pas autorisé.', (string) $role));
+            if (
+                !is_string($role)
+                || !in_array($role, self::ASSIGNABLE_ROLES, true)
+            ) {
+                throw new InvalidArgumentException(
+                    sprintf(
+                        'Le rôle "%s" n’est pas autorisé.',
+                        (string) $role
+                    )
+                );
             }
         }
 
@@ -156,12 +168,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->password;
     }
 
-    /**
-     * Accepte exclusivement un mot de passe déjà haché.
-     * Utiliser UserPasswordManager pour transformer un mot de passe en clair.
-     */
     public function setPasswordHash(string $passwordHash): static
     {
+        if ($passwordHash === '') {
+            throw new InvalidArgumentException(
+                'Le hash du mot de passe ne peut pas être vide.'
+            );
+        }
+
         $this->password = $passwordHash;
 
         return $this;
@@ -169,7 +183,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function eraseCredentials(): void
     {
-        // efface ici toute donnee sensible temporaire, si besoin un jour
     }
 
     public function getMagasin(): ?Magasin
@@ -183,6 +196,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
         return $this;
     }
+
     public function getTelephone(): ?string
     {
         return $this->telephone;
@@ -190,9 +204,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function setTelephone(?string $telephone): static
     {
+        if ($telephone !== null) {
+            $telephone = trim($telephone);
+            $telephone = $telephone === '' ? null : $telephone;
+        }
+
         $this->telephone = $telephone;
+
         return $this;
     }
+
     public function isActif(): bool
     {
         return $this->actif;

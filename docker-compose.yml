@@ -25,13 +25,26 @@ services:
     volumes:
       - ./backend:/var/www/html
     environment:
+      TZ: Africa/Porto-Novo
       APP_ENV: ${APP_ENV:-dev}
       DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@database:3306/${MYSQL_DATABASE}?serverVersion=8.0"
+      MAILER_DSN: "smtp://mailpit:1025"
+      MAILER_FROM: "no-reply@cmds-sarl.com"
+      FRONTEND_URL: "http://localhost:5173"
     depends_on:
       - database
     networks:
       - cmds_network
 
+  mailpit:
+    image: axllent/mailpit
+    container_name: cmds_mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - cmds_network
   nginx:
     image: nginx:stable-alpine
     container_name: cmds_nginx

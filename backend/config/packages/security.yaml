@@ -9,23 +9,35 @@ security:
                 property: email
 
     role_hierarchy:
-        ROLE_ADMIN: [ROLE_GERANT, ROLE_CAISSIER, ROLE_VENDEUR, ROLE_CHAUFFEUR, ROLE_COMPTABLE]
-        ROLE_GERANT: [ROLE_CAISSIER, ROLE_VENDEUR]
+        ROLE_ADMIN:
+            - ROLE_GERANT
+            - ROLE_CAISSIER
+            - ROLE_VENDEUR
+            - ROLE_CHAUFFEUR
+            - ROLE_COMPTABLE
+
+        ROLE_GERANT:
+            - ROLE_CAISSIER
+            - ROLE_VENDEUR
+
     firewalls:
         dev:
             pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
+
         login:
             pattern: ^/api/login$
             stateless: true
             provider: app_user_provider
             user_checker: App\Security\UserChecker
+
             json_login:
                 check_path: api_login
                 username_path: email
                 password_path: password
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: lexik_jwt_authentication.handler.authentication_failure
+
             login_throttling:
                 max_attempts: 5
                 interval: '15 minutes'
@@ -41,5 +53,27 @@ security:
             lazy: true
 
     access_control:
-        - { path: ^/api/login$, roles: PUBLIC_ACCESS, methods: [POST] }
-        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+        # Connexion
+        - {
+            path: ^/api/login$,
+            roles: PUBLIC_ACCESS,
+            methods: [POST]
+        }
+
+        # Mot de passe oublié / réinitialisation
+        - {
+            path: ^/api/mot-de-passe,
+            roles: PUBLIC_ACCESS
+        }
+
+        # API publiques éventuelles
+        - {
+            path: ^/api/public,
+            roles: PUBLIC_ACCESS
+        }
+
+        # Tout le reste de l'API nécessite une authentification JWT
+        - {
+            path: ^/api,
+            roles: IS_AUTHENTICATED_FULLY
+        }

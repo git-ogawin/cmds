@@ -112,31 +112,128 @@ class TransfertService
         });
     }
 
-    public function annuler(Transfert $transfert): void
-    {
-        if ($transfert->getStatut() === StatutTransfert::LIVRE) {
-            throw new \DomainException('Un transfert déjà livré ne peut plus être annulé.');
-        }
-        if ($transfert->getStatut() === StatutTransfert::ANNULE) {
-            throw new \DomainException('Ce transfert est déjà annulé.');
-        }
+   public function annuler(
+    Transfert $transfert
+): void {
+    /*
+     * =========================================================
+     * VALIDATION DU STATUT
+     * =========================================================
+     */
 
-        $this->em->wrapInTransaction(function () use ($transfert) {
-            // le stock revient a la SOURCE : la destination ne l'a jamais
-            // recu (sinon le transfert serait deja LIVRE, pas annulable)
-            foreach ($transfert->getLignes() as $ligne) {
+    if (
+        $transfert->getStatut()
+        === StatutTransfert::LIVRE
+    ) {
+        throw new \DomainException(
+            'Un transfert déjà livré ne peut plus être annulé.'
+        );
+    }
+
+    if (
+        $transfert->getStatut()
+        === StatutTransfert::ANNULE
+    ) {
+        throw new \DomainException(
+            'Ce transfert est déjà annulé.'
+        );
+    }
+
+    /*
+     * =========================================================
+     * SÉCURITÉ MÉTIER
+     * =========================================================
+     *
+     * Un transfert qui appartient à une livraison
+     * doit être géré par la livraison.
+     */
+    if ($transfert->getLivraison() !== null) {
+        throw new \DomainException(
+            'Ce transfert est affecté à une livraison et ne peut plus être annulé directement.'
+        );
+    }
+
+    /*
+     * Seuls ces statuts peuvent revenir au magasin source.
+     */
+    if (
+        !in_array(
+            $transfert->getStatut(),
+            [
+                StatutTransfert::EN_PREPARATION,
+                StatutTransfert::EN_ROUTE,
+            ],
+            true
+        )
+    ) {
+        throw new \DomainException(
+            sprintf(
+                'Le transfert ne peut pas être annulé depuis le statut "%s".',
+                $transfert->getStatut()->value
+            )
+        );
+    }
+
+    /*
+     * =========================================================
+     * TRANSACTION
+     * =========================================================
+     */
+    $this->em->wrapInTransaction(
+        function () use ($transfert): void {
+            foreach (
+                $transfert->getLignes()
+                as $ligne
+            ) {
+                $quantite = (string) $ligne->getQuantite();
+
+                if (
+                    bccomp(
+                        $quantite,
+                        '0',
+                        3
+                    ) <= 0
+                ) {
+                    throw new \DomainException(
+                        sprintf(
+                            'Quantité invalide pour "%s".',
+                            $ligne
+                                ->getProduit()
+                                ->getNom()
+                        )
+                    );
+                }
+
+                /*
+                 * =================================================
+                 * RESTITUTION DU STOCK
+                 * =================================================
+                 *
+                 * La même quantité qui a été retirée
+                 * lors de la création est rendue au
+                 * magasin source.
+                 */
                 $this->stockService->incrementer(
                     $ligne->getProduit(),
                     $transfert->getMagasinSource(),
-                    $ligne->getQuantite(),
+                    $quantite,
                     TypeMouvementStock::ENTREE,
                     'transfert_annule',
                     $transfert->getId(),
                 );
             }
 
-            $transfert->setStatut(StatutTransfert::ANNULE);
+            /*
+             * =================================================
+             * CHANGEMENT DE STATUT
+             * =================================================
+             */
+            $transfert->setStatut(
+                StatutTransfert::ANNULE
+            );
+
             $this->em->flush();
-        });
-    }
+        }
+    );
+}
 }

@@ -37,11 +37,17 @@ export function useProduits(magasinId = null) {
     setProduits(prev => prev.map(p => p.id === id ? updated : p));
     return updated;
   };
+  const updatePrixGrosProduit = useCallback(async (id, prixVenteGros) => {
+  const updated = await produitsApi.updatePrixGros(id, prixVenteGros, token);
+  setProduits((prev) => prev.map((p) => (p.id === id ? updated : p)));
+  return updated;
+}, [token]);
+// ... et l'exposer dans le retour du hook
 
   const archiveProduit = async (id) => {
     await produitsApi.archive(id, token);
     setProduits(prev => prev.filter(p => p.id !== id));
   };
 
-  return { produits, loading, error, createProduit, updateProduit, archiveProduit, refetch: fetchProduits };
+  return { produits, loading, error, createProduit, updateProduit, updatePrixGrosProduit, archiveProduit, refetch: fetchProduits };
 }

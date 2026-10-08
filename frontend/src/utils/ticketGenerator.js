@@ -170,7 +170,7 @@ export async function genererTicketCaisse(vente) {
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text("Merci pour votre confiance", WIDTH/2, y, { align:"center" });
+  doc.text("Tout article livré n'est ni repris ni changé", WIDTH/2, y, { align:"center" });
   
   y += 5;
 
@@ -181,8 +181,9 @@ export async function genererTicketCaisse(vente) {
   y += 5;
 
   doc.setFont("helvetica", "normal");
-  doc.text(COMPANY_INFO.contact, WIDTH/2, y, { align:"center" });
-  
+  const telMagasin = vente.magasin?.telephone ? `Tél : ${vente.magasin.telephone}` : COMPANY_INFO.contact;
+  doc.text(telMagasin, WIDTH/2, y, { align:"center" });
+    
   y += 5;
   doc.text(COMPANY_INFO.nom + " - Gestion commerciale", WIDTH/2, y, { align:"center" });
 

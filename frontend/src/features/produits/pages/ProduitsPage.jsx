@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useAuth } from '@/auth/useAuth';
 import { ROLES } from '@/auth/roles';
 import { useProduits } from '../hooks/useProduits';
+import { TYPE_MAGASIN } from '@/constants/enums';
+import { PrixGrosFormModal } from '../components/PrixGrosFormModal';
 import { ProduitFormModal } from '../components/ProduitFormModal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,10 +16,17 @@ export default function ProduitsPage() {
   const { user } = useAuth();
   // Seul l'Admin peut éditer le catalogue global
   const canEdit = user?.roles?.includes(ROLES.ADMIN);
+  const estGerantMagasinCentral = user?.magasin?.type === TYPE_MAGASIN.ENTREPOT_CENTRAL;
+  const canEditPrixGros = canEdit || estGerantMagasinCentral;
+  const colonnesVisibles = 4 + (canEdit ? 1 : 0) + (canEditPrixGros ? 1 : 0);
 
-  const { produits, loading, createProduit, updateProduit, archiveProduit } = useProduits();
+
+  const { produits, loading, createProduit, updateProduit, updatePrixGrosProduit, archiveProduit } = useProduits();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduit, setEditingProduit] = useState(null);
+  const [editingPrixGros, setEditingPrixGros] = useState(null);
+  const [isPrixGrosModalOpen, setIsPrixGrosModalOpen] = useState(false);
+
 
   const handleOpenCreate = () => {
     setEditingProduit(null);
@@ -28,6 +37,16 @@ export default function ProduitsPage() {
     setEditingProduit(produit);
     setIsModalOpen(true);
   };
+  
+  const handleOpenEditPrixGros = (produit) => {
+  setEditingPrixGros(produit);
+  setIsPrixGrosModalOpen(true);
+};
+
+const handleSubmitPrixGros = async (prixVenteGros) => {
+  await updatePrixGrosProduit(editingPrixGros.id, prixVenteGros);
+  setIsPrixGrosModalOpen(false);
+};
 
   const handleSubmit = async (data) => {
     try {
@@ -85,14 +104,14 @@ export default function ProduitsPage() {
             <div className="overflow-x-auto overflow-visible">
               <Table>
                 <TableHeader>
+                  
                   <TableRow>
-                    <TableHead>Nom</TableHead>
-                    <TableHead className="hidden md:table-cell">Catégorie</TableHead>
-                    <TableHead className="text-right">Prix Achat</TableHead>
+                    <TableHead>Catégorie</TableHead>
+                    <TableHead className="hidden md:table-cell">Nom</TableHead>
+                    {canEdit && <TableHead className="text-right">Prix Achat</TableHead>}
                     <TableHead className="text-right">Prix Détail</TableHead>
-                    <TableHead className="text-right hidden lg:table-cell">Prix Gros</TableHead>
-                    {/* Colonne Action visible seulement par l'Admin */}
-                    {canEdit && <TableHead className="text-right">Actions</TableHead>}
+                    <TableHead className="text-right">Prix Gros</TableHead>
+                    {canEditPrixGros && <TableHead className="text-right">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -106,32 +125,40 @@ export default function ProduitsPage() {
                     produits.map((produit) => (
                       <TableRow key={produit.id}>
                         <TableCell className="font-medium">
-                          {produit.nom}
-                          <div className="text-xs text-muted-foreground">1 {produit.uniteGros} = {produit.equivalence} {produit.uniteDetail}</div>
+                          {produit.categorie}
+                          <div className="text-xs text-muted-foreground"> {produit.equivalence} {produit.uniteDetail}</div>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell text-muted-foreground">{produit.categorie}</TableCell>
-                        <TableCell className="text-right tabular-nums text-muted-foreground">
-                          <div>{formatPrix(produit.prixAchat)}</div>
-                          <div className="text-xs text-muted-foreground">/ {produit.uniteGros}</div>
-                        </TableCell>
+                        <TableCell className="hidden md:table-cell text-muted-foreground">{produit.nom}</TableCell>
+                        
+                        {canEdit && (
+                          <TableCell className="text-right tabular-nums text-muted-foreground">
+                            <div>{formatPrix(produit.prixAchat)}</div>
+                            <div className="text-xs text-muted-foreground">/ {produit.uniteGros}</div>
+                          </TableCell>
+                        )}
                         <TableCell className="text-right tabular-nums font-medium text-success">
                           <div>{formatPrix(produit.prixVenteDetail)}</div>
                           <div className="text-xs text-muted-foreground">/ {produit.uniteDetail}</div>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums font-medium hidden lg:table-cell">
+                        <TableCell className="text-right tabular-nums font-medium ">
                           <div>{formatPrix(produit.prixVenteGros)}</div>
                           <div className="text-xs text-muted-foreground">/ {produit.uniteGros}</div>
                         </TableCell>
-                        {canEdit && (
-                          <TableCell className="text-right">
-                            <ActionMenu 
-                              items={[
-                                { label: 'Modifier', icon: Pencil, onClick: () => handleOpenEdit(produit) },
-                                { label: 'Archiver', icon: Archive, destructive: true, onClick: () => handleArchive(produit.id) }
-                              ]} 
-                            />
-                          </TableCell>
-                        )}
+                      
+                      {canEditPrixGros && (
+                        <TableCell className="text-right">
+                          <ActionMenu
+                            items={
+                              canEdit
+                                ? [
+                                    { label: 'Modifier', icon: Pencil, onClick: () => handleOpenEdit(produit) },
+                                    { label: 'Archiver', icon: Archive, destructive: true, onClick: () => handleArchive(produit.id) },
+                                  ]
+                                : [{ label: 'Modifier le prix de gros', icon: Pencil, onClick: () => handleOpenEditPrixGros(produit) }]
+                            }
+                          />
+                        </TableCell>
+                      )}
                       </TableRow>
                     ))
                   )}
@@ -150,6 +177,13 @@ export default function ProduitsPage() {
         onClose={() => setIsModalOpen(false)} 
         onSubmit={handleSubmit}
         produitToEdit={editingProduit}
+      />
+      
+      <PrixGrosFormModal
+        isOpen={isPrixGrosModalOpen}
+        onClose={() => setIsPrixGrosModalOpen(false)}
+        onSubmit={handleSubmitPrixGros}
+        produit={editingPrixGros}
       />
     </div>
   );
