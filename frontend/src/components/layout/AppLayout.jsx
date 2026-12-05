@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Outlet, NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
 
 import {
   Sidebar,
@@ -16,11 +16,12 @@ import { Button } from '@/components/ui/button';
 import {
   LogOut,
   UserCircle,
+  ChevronDown,
 } from 'lucide-react';
 
 import { useAuth } from '@/auth/useAuth';
 import { estAutorise } from '@/auth/roles';
-import { MENU } from '@/navigation/menu';
+import { MENU_GROUPS } from '@/navigation/menu';
 import { COMPANY_INFO } from '@/constants/enums';
 
 import ProfilEditModal from '@/profil/components/ProfilEditModal';
@@ -55,23 +56,90 @@ function initiales(user) {
 export default function AppLayout() {
   const { user, logout } = useAuth();
 
-  const [profilOpen, setProfilOpen] =
-    useState(false);
+  const location = useLocation();
 
-  const userRoles =
-    user?.roles || [];
+  const [profilOpen, setProfilOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState({});
 
-  const visibleItems =
-    MENU.filter(
-      (item) =>
-        estAutorise(
-          userRoles,
-          item.roles,
-          item.rolesExclus
-        ) &&
-        (!item.visible ||
-          item.visible(user))
+  const userRoles = user?.roles || [];
+
+  // Filtrer les liens selon les droits de l'utilisateur.
+  const visibleGroups = MENU_GROUPS
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          estAutorise(
+            userRoles,
+            item.roles,
+            item.rolesExclus
+          ) &&
+          (!item.visible || item.visible(user))
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  // Ouvrir automatiquement le groupe contenant la page active.
+  useEffect(() => {
+    const activeGroup = MENU_GROUPS.find((group) =>
+      group.items.some(
+        (item) =>
+          location.pathname === item.url ||
+          location.pathname.startsWith(`${item.url}/`)
+      )
     );
+
+    if (activeGroup) {
+      setExpandedGroups((previous) => ({
+        ...previous,
+        [activeGroup.title]: true,
+      }));
+    }
+  }, [location.pathname]);
+
+  const toggleGroup = (title) => {
+    setExpandedGroups((previous) => ({
+      ...previous,
+      [title]: !previous[title],
+    }));
+  };
+
+  const groupeEstActif = (group) =>
+    group.items.some(
+      (item) =>
+        location.pathname === item.url ||
+        location.pathname.startsWith(`${item.url}/`)
+    );
+
+  // Génération commune des liens, qu'ils soient seuls ou groupés.
+  const renderMenuItem = (item) => {
+    const Icon = item.icon;
+
+    return (
+      <NavLink
+        key={item.title}
+        to={item.url}
+        title={item.title}
+        className={({ isActive }) =>
+          [
+            'flex items-center gap-3 rounded-xl px-3 py-2.5',
+            'text-sm font-medium transition-all',
+            'group-data-[collapsible=icon]:justify-center',
+            'group-data-[collapsible=icon]:px-2',
+            isActive
+              ? 'bg-primary/10 text-primary shadow-sm'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          ].join(' ')
+        }
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+
+        <span className="truncate group-data-[collapsible=icon]:hidden">
+          {item.title}
+        </span>
+      </NavLink>
+    );
+  };
 
   return (
     <SidebarProvider>
@@ -132,37 +200,60 @@ export default function AppLayout() {
 
           <SidebarContent>
 
-            <nav className="flex flex-1 flex-col gap-1 p-2">
+            <nav className="flex flex-1 flex-col gap-3 p-2">
 
-              {visibleItems.map((item) => {
+              {visibleGroups.map((group) => {
 
-                const Icon = item.icon;
+                // Un seul lien accessible : pas de groupe artificiel.
+                if (group.items.length === 1) {
+                  return (
+                    <div key={group.title}>
+                      {renderMenuItem(group.items[0])}
+                    </div>
+                  );
+                }
+
+                // Plusieurs liens accessibles : groupe repliable.
+                const ouvert =
+                  expandedGroups[group.title] ??
+                  groupeEstActif(group);
 
                 return (
-                  <NavLink
-                    key={item.title}
-                    to={item.url}
-                    className={({ isActive }) =>
-                      [
-                        'flex items-center gap-3 rounded-xl px-3 py-2.5',
-                        'text-sm font-medium transition-all',
-                        'group-data-[collapsible=icon]:justify-center',
-                        'group-data-[collapsible=icon]:px-2',
+                  <section key={group.title} className="min-w-0">
 
-                        isActive
-                          ? 'bg-primary/10 text-primary shadow-sm'
-                          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                      ].join(' ')
-                    }
-                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.title)}
+                      aria-expanded={ouvert}
+                      className="
+                        flex w-full items-center justify-between
+                        rounded-lg px-3 py-2
+                        text-xs font-semibold uppercase tracking-wider
+                        text-muted-foreground
+                        transition-colors hover:bg-accent hover:text-foreground
+                        group-data-[collapsible=icon]:hidden
+                      "
+                    >
+                      <span>{group.title}</span>
 
-                    <Icon className="h-4 w-4 shrink-0" />
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${
+                          ouvert ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
 
-                    <span className="truncate group-data-[collapsible=icon]:hidden">
-                      {item.title}
-                    </span>
+                    <div
+                      className={[
+                        'mt-1 flex flex-col gap-1',
+                        ouvert ? '' : 'hidden',
+                        'group-data-[collapsible=icon]:!flex',
+                      ].join(' ')}
+                    >
+                      {group.items.map(renderMenuItem)}
+                    </div>
 
-                  </NavLink>
+                  </section>
                 );
               })}
 

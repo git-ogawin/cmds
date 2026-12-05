@@ -45,6 +45,8 @@ class Perte
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $date;
 
+    #[ORM\Column(type: 'decimal', precision: 10, scale: 2, nullable: true)]
+private ?string $prixAchatUnitaire = null;
     public function __construct()
     {
         $this->id = Uuid::v7();
@@ -65,4 +67,6 @@ class Perte
     public function getDeclarePar(): User { return $this->declarePar; }
     public function setDeclarePar(User $user): static { $this->declarePar = $user; return $this; }
     public function getDate(): \DateTimeImmutable { return $this->date; }
+    public function getPrixAchatUnitaire(): ?string { return $this->prixAchatUnitaire; }
+    public function setPrixAchatUnitaire(?string $prixAchatUnitaire): static { $this->prixAchatUnitaire = $prixAchatUnitaire; return $this; }
 }

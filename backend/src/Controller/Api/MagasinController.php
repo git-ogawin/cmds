@@ -6,6 +6,7 @@ namespace App\Controller\Api;
 
 use App\Entity\Magasin;
 use App\Entity\User;
+use App\Entity\UserAssignmentHistory;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Enum\TypeMagasin;
 use App\Repository\MagasinRepository;
@@ -46,6 +47,89 @@ class MagasinController extends AbstractController
         $this->denyAccessUnlessGranted('VIEW', $magasin); // à adapter au nom exact de l'attribut dans ton Voter
         return $this->json($this->toArray($magasin));
     }
+
+    #[Route(
+    '/{id}/historique-utilisateurs',
+    name: 'api_magasins_users_history',
+    methods: ['GET']
+)]
+public function historiqueUtilisateurs(
+    string $id,
+    #[CurrentUser] User $currentUser
+): JsonResponse {
+    $magasin = $this->findOrFail($id);
+
+    $rolesCourant = $currentUser->getAssignableRoles();
+
+    $estAdmin = in_array('ROLE_ADMIN', $rolesCourant, true);
+
+    $estGerant = in_array('ROLE_GERANT', $rolesCourant, true);
+
+    $magasinCourant = $currentUser->getMagasin();
+
+    $estGerantCentral = $estGerant
+        && $magasinCourant?->getType() === TypeMagasin::CENTRAL;
+
+    $estGerantDeCeMagasin = $estGerant
+        && $magasinCourant !== null
+        && $magasinCourant->getId()->equals($magasin->getId());
+
+    // Seuls les administrateurs, gérants centraux
+    // et gérants du magasin concerné peuvent consulter.
+    if (
+        !$estAdmin &&
+        !$estGerantCentral &&
+        !$estGerantDeCeMagasin
+    ) {
+        throw $this->createAccessDeniedException(
+            'Vous ne pouvez pas consulter l’historique de ce magasin.'
+        );
+    }
+
+    $historique = $this->em
+        ->getRepository(UserAssignmentHistory::class)
+        ->createQueryBuilder('h')
+        ->innerJoin('h.user', 'u')
+        ->addSelect('u')
+        ->where('h.magasin = :magasin')
+        ->setParameter('magasin', $magasin)
+        ->orderBy('h.dateDebut', 'DESC')
+        ->getQuery()
+        ->getResult();
+
+    return $this->json(array_map(
+        function (UserAssignmentHistory $h): array {
+            $user = $h->getUser();
+
+            return [
+                'id' => (string) $h->getId(),
+
+                'utilisateur' => [
+                    'id' => (string) $user->getId(),
+                    'nom' => $user->getNom(),
+                    'prenom' => $user->getPrenom(),
+                ],
+
+                'roles' => $h->getRoles(),
+                'magasinNom' => $h->getMagasinNom(),
+
+                'dateDebut' => $h->getDateDebut()->format(DATE_ATOM),
+                'dateFin' => $h->getDateFin()?->format(DATE_ATOM),
+
+                'motif' => $h->getMotif(),
+
+                'modifiePar' => $h->getModifiePar()
+                    ? [
+                        'id' => (string) $h->getModifiePar()->getId(),
+                        'nom' => $h->getModifiePar()->getNom(),
+                        'prenom' => $h->getModifiePar()->getPrenom(),
+                    ]
+                    : null,
+            ];
+        },
+        $historique
+    ));
+}
 
     #[Route('', name: 'api_magasins_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse

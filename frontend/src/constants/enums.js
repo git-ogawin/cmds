@@ -65,6 +65,7 @@ export const COMPANY_INFO = {
   slogan: "Honorez l'Afrique Dans la Grandeur",
   adresse: "Okedaman, Bénin",
   ifu: "3202465734332",
+  rccm: "RB/PKO/24B1040",
   contact: "Tél : 01 96 14 87 51 / 01 68 31 66 34",
   email: "no-reply@cmds.bj",
   site: "www.cmds.bj",

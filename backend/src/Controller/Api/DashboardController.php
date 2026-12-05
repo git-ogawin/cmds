@@ -245,7 +245,11 @@ class DashboardController extends AbstractController
             foreach ($vente->getLignes() as $ligne) {
                 $produit = $ligne->getProduit();
                 $quantiteGros = $this->venteService->convertirEnUniteGros($produit, $ligne->getQuantite(), $ligne->getType());
-                $cout = bcmul($quantiteGros, $produit->getPrixAchat(), 2);
+                $prixAchatHistorique = $ligne->getPrixAchatUnitaire();
+                if ($prixAchatHistorique === null) {
+                    $prixAchatHistorique = $produit->getPrixAchat();
+                }
+                $cout = bcmul( $quantiteGros, $prixAchatHistorique,2);
                 $recette = bcmul($ligne->getQuantite(), $ligne->getPrixUnitaire(), 2);
                 $margeTotale = bcadd($margeTotale, bcsub($recette, $cout, 2), 2);
             }
@@ -275,8 +279,12 @@ class DashboardController extends AbstractController
 
         foreach ($pertes as $perte) {
             $quantite = bcadd($quantite, $perte->getQuantite(), 3);
-            $prixAchat = $perte->getProduit()->getPrixAchat();
-            $valeur = bcmul($perte->getQuantite(), $prixAchat, 2);
+            $prixAchatHistorique = $perte->getPrixAchatUnitaire();
+            if ($prixAchatHistorique === null) {
+                $prixAchatHistorique = $perte->getProduit()->getPrixAchat();
+                        }
+
+            $valeur = bcmul( $perte->getQuantite(),$prixAchatHistorique,2);
             $montant = bcadd($montant, $valeur, 2);
         }
 

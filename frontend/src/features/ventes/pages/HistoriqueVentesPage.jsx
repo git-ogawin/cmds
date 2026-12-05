@@ -8,6 +8,7 @@ import {
 import { useAuth } from '@/auth/useAuth';
 import { ventesApi } from '@/api/ventes';
 import { useNavigate } from 'react-router-dom';
+import { magasinsApi } from '@/api/magasins';
 
 import {
   AlertCircle,
@@ -22,6 +23,7 @@ import {
   RefreshCw,
   Search,
   WalletCards,
+  Store,
 } from 'lucide-react';
 
 import StatCard from '@/components/shared/StatCard';
@@ -125,7 +127,10 @@ function formatDate(value) {
    ========================================================= */
 
 export default function HistoriqueVentesPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const isAdmin =
+    user?.roles?.includes('ROLE_ADMIN') === true;
+
   const navigate = useNavigate();
 
   const [ventes, setVentes] =
@@ -169,6 +174,21 @@ export default function HistoriqueVentesPage() {
   const [statut, setStatut] =
     useState('');
 
+  const [type, setType] = useState('');
+
+  const [magasins, setMagasins] = useState([]);
+  const [magasinId, setMagasinId] = useState('');
+  const [loadingMagasins, setLoadingMagasins] = useState(false);
+
+  const magasinSelectionne = useMemo(
+    () =>
+      magasins.find(
+        (magasin) =>
+          String(magasin.id) === String(magasinId)
+      ) || null,
+    [magasins, magasinId]
+  );
+
   const [montantMin, setMontantMin] =
     useState('');
 
@@ -206,6 +226,14 @@ export default function HistoriqueVentesPage() {
             {
               statut:
                 statut || undefined,
+
+              type: 
+                type || undefined,
+
+              magasinId:
+                isAdmin && magasinId
+                  ? magasinId
+                  : undefined,
 
               startDate:
                 startDate || undefined,
@@ -276,7 +304,10 @@ export default function HistoriqueVentesPage() {
     },
     [
       token,
+      isAdmin,
+      magasinId,
       statut,
+      type,
       startDate,
       endDate,
       montantMin,
@@ -294,6 +325,59 @@ export default function HistoriqueVentesPage() {
   /* =======================================================
      DESCRIPTION PÉRIODE
      ======================================================= */
+
+useEffect(() => {
+  if (!token || !isAdmin) {
+    setMagasins([]);
+    setMagasinId('');
+    return;
+  }
+
+  let ignore = false;
+
+  const chargerMagasins = async () => {
+    setLoadingMagasins(true);
+
+    try {
+      const response = await magasinsApi.getAll(token);
+
+      const liste = Array.isArray(response)
+        ? response
+        : response?.items;
+
+      if (!Array.isArray(liste)) {
+        throw new Error(
+          'Format de réponse invalide lors du chargement des magasins.'
+        );
+      }
+
+      if (!ignore) {
+        setMagasins(
+          liste.filter(
+            (magasin) => magasin?.id && magasin?.nom
+          )
+        );
+      }
+    } catch (err) {
+      if (!ignore) {
+        setError(
+          err?.message ||
+            'Impossible de charger les magasins.'
+        );
+      }
+    } finally {
+      if (!ignore) {
+        setLoadingMagasins(false);
+      }
+    }
+  };
+
+  chargerMagasins();
+
+  return () => {
+    ignore = true;
+  };
+}, [token, isAdmin]);
 
   const periodeDescription =
     useMemo(() => {
@@ -368,6 +452,8 @@ export default function HistoriqueVentesPage() {
       setStartDate('');
       setEndDate('');
       setStatut('');
+      setType('');
+      setMagasinId('');
       setMontantMin('');
       setMontantMax('');
       setSortBy('date');
@@ -396,6 +482,14 @@ export default function HistoriqueVentesPage() {
           'statut',
           statut
         );
+      }
+
+      if (type) {
+      params.append('type', type);
+    }
+
+      if (isAdmin && magasinId) {
+        params.append('magasinId', magasinId);
       }
 
       if (startDate) {
@@ -436,21 +530,19 @@ export default function HistoriqueVentesPage() {
         sortOrder
       );
 
-      const response =
-        await fetch(
-          `http://localhost:8000/api/ventes/export/pdf?${params.toString()}`,
-          {
-            method: 'GET',
+     const API_BASE_URL =
+      import.meta.env.VITE_API_BASE_URL;
 
-            headers: {
-              Authorization:
-                `Bearer ${token}`,
-
-              Accept:
-                'application/pdf',
-            },
-          }
-        );
+    const response = await fetch(
+      `${API_BASE_URL}/ventes/export/pdf?${params.toString()}`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/pdf',
+        },
+      }
+    );
 
       if (!response.ok) {
         let message =
@@ -554,16 +646,7 @@ export default function HistoriqueVentesPage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-  <Button
-    type="button"
-    variant="outline"
-    onClick={() => navigate('/app/encaissement')}
-    className="w-full gap-2 sm:w-auto"
-  >
-    <WalletCards className="h-4 w-4" />
-    Encaissement
-  </Button>
-
+  
   <Button
     type="button"
     variant="outline"
@@ -633,6 +716,15 @@ export default function HistoriqueVentesPage() {
           icon={CalendarDays}
           variant="warning"
         />
+
+        {isAdmin && (
+        <StatCard
+          title="Magasin"
+          value={magasinSelectionne?.nom || 'Tous'}
+          icon={Store}
+          variant="default"
+        />
+      )}
 
       </div>
 
@@ -730,6 +822,64 @@ export default function HistoriqueVentesPage() {
                 )}
               </select>
 
+            </div>
+
+            {/* MAGASIN — ADMIN UNIQUEMENT */}
+            {isAdmin && (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-muted-foreground">
+                  Magasin
+                </label>
+
+                <select
+                  value={magasinId}
+                  disabled={loadingMagasins}
+                  onChange={(e) => {
+                    setMagasinId(e.target.value);
+                    setPage(1);
+                  }}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="">
+                    Tous les magasins
+                  </option>
+
+                  {magasins.map((magasin) => (
+                    <option
+                      key={magasin.id}
+                      value={magasin.id}
+                    >
+                      {magasin.nom}
+                    </option>
+                  ))}
+                </select>
+
+                {loadingMagasins && (
+                  <p className="text-xs text-muted-foreground">
+                    Chargement des magasins...
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* TYPE DE VENTE */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Type de vente
+              </label>
+
+              <select
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value);
+                  setPage(1);
+                }}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm"
+              >
+                <option value="">Tous les types</option>
+                <option value="detail">Détail</option>
+                <option value="gros">Gros</option>
+              </select>
             </div>
 
             {/* MONTANT MIN */}
@@ -998,53 +1148,36 @@ export default function HistoriqueVentesPage() {
                       className="p-4 transition-colors hover:bg-muted/40 active:bg-muted/60"
                     >
 
-                      <div className="flex items-start justify-between gap-3">
-
-                        <div className="min-w-0">
-
-                          <p className="font-mono font-bold">
-                            {vente.numero}
-                          </p>
-
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {formatDate(
-                              vente.date
-                            )}
-                          </p>
-
-                        </div>
-
-                        <Badge
-                          variant="outline"
-                          className={statutClasses(
-                            vente.statut
-                          )}
-                        >
-                          {statutLabel(
-                            vente.statut
-                          )}
-                        </Badge>
-
-                      </div>
-
                       <div className="mt-4 flex items-end justify-between gap-3">
 
-                        <div>
+                        <div className="flex flex-wrap gap-5">
 
-                          <p className="text-xs text-muted-foreground">
-                            Type
-                          </p>
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              Type
+                            </p>
 
-                          <p className="text-sm font-medium capitalize">
-                            {vente.type}
-                          </p>
+                            <p className="text-sm font-medium capitalize">
+                              {vente.type}
+                            </p>
+                          </div>
+
+                          {isAdmin && (
+                            <div>
+                              <p className="text-xs text-muted-foreground">
+                                Magasin
+                              </p>
+
+                              <p className="text-sm font-medium">
+                                {vente.magasin?.nom || '—'}
+                              </p>
+                            </div>
+                          )}
 
                         </div>
 
                         <p className="text-xl font-black tabular-nums text-primary">
-                          {montant(
-                            vente.montantTotal
-                          )}
+                          {montant(vente.montantTotal)}
                         </p>
 
                       </div>
@@ -1075,6 +1208,12 @@ export default function HistoriqueVentesPage() {
                       <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">
                         Numéro
                       </th>
+
+                      {isAdmin && (
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">
+                        Magasin
+                      </th>
+                    )}
 
                       <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">
                         Type
@@ -1111,6 +1250,12 @@ export default function HistoriqueVentesPage() {
                           <td className="px-4 py-4 font-mono font-semibold">
                             {vente.numero}
                           </td>
+
+                            {isAdmin && (
+                            <td className="px-4 py-4 text-sm">
+                              {vente.magasin?.nom || '—'}
+                            </td>
+                          )}
 
                           <td className="px-4 py-4 text-sm capitalize">
                             {vente.type}

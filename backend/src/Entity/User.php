@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
+use Doctrine\DBAL\Types\Types;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -82,6 +83,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(options: ['default' => true])]
     private bool $actif = true;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastLoginAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastEmailVerificationAt = null;
 
     public function __construct()
     {
@@ -214,6 +221,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+ * Retourne uniquement les rôles professionnels attribués
+ * directement à cet utilisateur.
+ */
+public function getAssignableRoles(): array
+{
+    return $this->roles;
+}
+
     public function isActif(): bool
     {
         return $this->actif;
@@ -225,4 +241,27 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
         return $this;
     }
+    public function getLastLoginAt(): ?\DateTimeImmutable
+{
+    return $this->lastLoginAt;
+}
+
+public function setLastLoginAt(?\DateTimeImmutable $date): static
+{
+    $this->lastLoginAt = $date;
+
+    return $this;
+}
+
+public function getLastEmailVerificationAt(): ?\DateTimeImmutable
+{
+    return $this->lastEmailVerificationAt;
+}
+
+public function setLastEmailVerificationAt(?\DateTimeImmutable $date): static
+{
+    $this->lastEmailVerificationAt = $date;
+
+    return $this;
+}
 }

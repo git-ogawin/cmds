@@ -5,6 +5,7 @@ export const ventesApi = {
     token,
     {
       statut,
+      type,
       magasinId,
       startDate,
       endDate,
@@ -19,6 +20,7 @@ export const ventesApi = {
     const params = new URLSearchParams();
 
     if (statut) params.append('statut', statut);
+    if (type) params.append('type', type);
     if (magasinId) params.append('magasinId', magasinId);
     if (startDate) params.append('startDate', startDate);
     if (endDate) params.append('endDate', endDate);

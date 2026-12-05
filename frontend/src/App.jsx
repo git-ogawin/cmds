@@ -4,7 +4,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { ROLES } from './auth/roles';
 
 // Layouts
-import AppLayout from './components/layout/AppLayout'; 
+import AppLayout from './components/layout/AppLayout';
 import PublicLayout from './components/layout/PublicLayout';
 import FullscreenLayout from './components/layout/FullscreenLayout';
 
@@ -32,6 +32,7 @@ import AchatsPage from './features/achats/pages/AchatsPage';
 import TransfertsPage from './features/transferts/pages/TransfertsPage';
 import LivraisonsAdminPage from './features/livraisons/pages/LivraisonsAdminPage';
 import UtilisateursPage from './features/utilisateurs/pages/UtilisateursPage';
+import AnnuairePage from './features/utilisateurs/pages/AnnuairePage';
 
 // Pages Spécifiques (Plein écran)
 import EncaissementPage from './features/ventes/pages/EncaissementPage';
@@ -45,7 +46,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          
+
           {/* --- ROUTES PUBLIQUES (Vitrine) --- */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<AccueilPage />} />
@@ -61,9 +62,9 @@ export default function App() {
 
           {/* --- BACK-OFFICE AVEC SIDEBAR (AppLayout) --- */}
           {/* 1. Vérifie que l'user est connecté et a un rôle Back-Office */}
-          <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.GERANT, ROLES.COMPTABLE]} />}>
+          <Route element={<ProtectedRoute roles={[ROLES.CAISSIER, ROLES.ADMIN, ROLES.GERANT, ROLES.COMPTABLE, ROLES.VENDEUR]} />}>
             <Route element={<AppLayout />}>
-              
+
               {/* Tableau de bord */}
               <Route path="/app/dashboard" element={<DashboardPage />} />
 
@@ -80,6 +81,20 @@ export default function App() {
                 <Route path="/app/achats" element={<AchatsPage />} />
                 <Route path="/app/transferts" element={<TransfertsPage />} />
                 <Route path="/app/livraisons" element={<LivraisonsAdminPage />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.GERANT, ROLES.CAISSIER]} />}>
+                <Route path="/app/ventes/historique" element={<HistoriqueVentesPage />}/>
+              </Route>
+              <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.GERANT, ROLES.CAISSIER, ROLES.VENDEUR]} />}>
+                <Route path="/app/annuaire" element={<AnnuairePage />}/>
+              </Route>
+              <Route element={<ProtectedRoute roles={[ROLES.CAISSIER]} />}>
+                <Route path="/app/encaissement" element={<EncaissementPage />} />
+
+              </Route>
+
+              <Route element={<ProtectedRoute roles={[ROLES.CAISSIER, ROLES.VENDEUR]} />}>
+                <Route path="/app/vendeur" element={<VendeurPage />} />
               </Route>
 
               <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.GERANT, ROLES.COMPTABLE]} />}>
@@ -99,15 +114,9 @@ export default function App() {
           </Route>
 
           {/* --- INTERFACES SPECIFIQUES (Plein écran, sans sidebar) --- */}
-          <Route element={<ProtectedRoute roles={[ROLES.GERANT, ROLES.CAISSIER, ROLES.VENDEUR, ROLES.CHAUFFEUR]} />}>
+          <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.GERANT, ROLES.CAISSIER, ROLES.VENDEUR, ROLES.CHAUFFEUR]} />}>
             <Route element={<FullscreenLayout />}>
-              <Route element={<ProtectedRoute roles={[ROLES.CAISSIER]} />}>
-                <Route path="/app/encaissement" element={<EncaissementPage />} />
-                <Route path="/app/ventes/historique" element={<HistoriqueVentesPage />}/>
-              </Route>
-              <Route element={<ProtectedRoute roles={[ROLES.VENDEUR]} />}>
-                <Route path="/app/vendeur" element={<VendeurPage />} />
-              </Route>
+
               <Route element={<ProtectedRoute roles={[ROLES.CHAUFFEUR]} />}>
                 <Route path="/app/tournee" element={<ChauffeurPage />} />
               </Route>
@@ -115,7 +124,7 @@ export default function App() {
           </Route>
           {/* FALLBACK */}
           <Route path="*" element={<Navigate to="/" replace />} />
-          
+
         </Routes>
       </AuthProvider>
     </BrowserRouter>

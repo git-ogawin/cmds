@@ -7,6 +7,8 @@ namespace App\Controller\Api;
 use App\Entity\Achat;
 use App\Entity\User;
 use App\Enum\TypeMagasin;
+use App\Enum\CompanyInfo;
+use Dompdf\Options;
 use App\Repository\AchatRepository;
 use App\Repository\MagasinRepository;
 use App\Service\AchatService;
@@ -401,35 +403,96 @@ class AchatController extends AbstractController
             );
         }
 
-        $logoHtml = '';
+                /*
+                * =========================================================
+                * LOGO
+                * =========================================================
+                */
 
-        if (
-            $this->cheminLogo
-            && file_exists(
-                $this->cheminLogo
-            )
-        ) {
-            $logoHtml = sprintf(
-                '<img src="data:image/png;base64,%s" style="height:55px; max-width:180px;" />',
-                base64_encode(
-                    (string) file_get_contents(
-                        $this->cheminLogo
-                    )
-                )
-            );
-        }
+                $logoHtml = '';
 
-        $date = $achat
-            ->getDate()
-            ->setTimezone(
-                new \DateTimeZone(
-                    'Africa/Porto-Novo'
-                )
-            );
+                if (
+                    $this->cheminLogo !== ''
+                    && file_exists($this->cheminLogo)
+                ) {
+                    $extension = strtolower(
+                        pathinfo($this->cheminLogo, PATHINFO_EXTENSION)
+                    );
 
-        $total = $this->formaterMontant(
-            $achat->getMontantTotal()
-        );
+                    $mime = match ($extension) {
+                        'jpg', 'jpeg' => 'image/jpeg',
+                        'webp' => 'image/webp',
+                        default => 'image/png',
+                    };
+
+                    $contenuLogo = file_get_contents($this->cheminLogo);
+
+                    if ($contenuLogo !== false) {
+                        $logoHtml = sprintf(
+                            '<img src="data:%s;base64,%s" alt="Logo CMDS" />',
+                            $mime,
+                            base64_encode($contenuLogo)
+                        );
+                    }
+                }
+
+                /*
+                * =========================================================
+                * DATE ET MONTANT
+                * =========================================================
+                */
+
+                $timezone = new \DateTimeZone('Africa/Porto-Novo');
+
+                $date = $achat
+                    ->getDate()
+                    ->setTimezone($timezone);
+
+                $total = $this->formaterMontant(
+                    $achat->getMontantTotal()
+                );
+
+                $dateGeneration = (new \DateTimeImmutable())
+                    ->setTimezone($timezone)
+                    ->format('d/m/Y à H:i');
+
+                /*
+                * =========================================================
+                * IDENTITÉ DE L'ENTREPRISE
+                * =========================================================
+                */
+
+                $nomSociete = $this->e($this->expediteurNom);
+
+                $slogan = $this->e(CompanyInfo::SLOGAN);
+
+                $nomMagasin = $this->e($magasin->getNom());
+
+                $adresseMagasin = trim(
+                    (string) $magasin->getAdresse()
+                );
+
+                $telephoneMagasin = trim(
+                    (string) $magasin->getTelephone()
+                );
+
+                $adresseEntete = $this->e(
+                    $adresseMagasin !== ''
+                        ? $adresseMagasin
+                        : CompanyInfo::ADRESSE
+                );
+
+                $telephoneEntete = $this->e(
+                    $telephoneMagasin !== ''
+                        ? $telephoneMagasin
+                        : CompanyInfo::TELEPHONE
+                );
+
+                $email = $this->e(CompanyInfo::EMAIL);
+                $site = $this->e(CompanyInfo::SITE);
+
+                $ifuPdf = $this->e($this->ifu);
+                $rccmPdf = $this->e(CompanyInfo::RCCM);
 
         $html = <<<HTML
 <!DOCTYPE html>
@@ -439,162 +502,259 @@ class AchatController extends AbstractController
 
 <style>
     @page {
-        margin: 28px 35px 45px 35px;
-    }
+    margin: 115px 35px 80px 35px;
+}
 
-    body {
-        font-family: DejaVu Sans, sans-serif;
-        font-size: 10px;
-        color: #1f2937;
-    }
+body {
+    font-family: DejaVu Sans, sans-serif;
+    font-size: 10px;
+    color: #172033;
+    margin: 0;
+}
 
-    .header {
-        border-bottom: 2px solid #0f172a;
-        padding-bottom: 12px;
-        margin-bottom: 20px;
-    }
+/* =====================================================
+   HEADER FIXE
+   ===================================================== */
 
-    .header-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
+.header {
+    position: fixed;
+    top: -90px;
+    left: 0;
+    right: 0;
+    height: 75px;
+    border-bottom: 2px solid #172033;
+}
 
-    .header-left {
-        width: 65%;
-    }
+.header-table {
+    width: 100%;
+    border-collapse: collapse;
+}
 
-    .header-right {
-        width: 35%;
-        text-align: right;
-    }
+.header-table td {
+    vertical-align: middle;
+}
 
-    .company-name {
-        font-size: 18px;
-        font-weight: bold;
-        margin-top: 6px;
-    }
+.header-logo {
+    width: 75px;
+}
 
-    .company-slogan {
-        color: #64748b;
-        font-size: 9px;
-        margin-top: 3px;
-    }
+.header-logo img {
+    max-height: 52px;
+    max-width: 70px;
+}
 
-    .title {
-        font-size: 20px;
-        font-weight: bold;
-        margin-bottom: 5px;
-    }
+.company-name {
+    font-size: 16px;
+    font-weight: bold;
+    color: #172033;
+}
 
-    .subtitle {
-        color: #64748b;
-        margin-bottom: 18px;
-    }
+.store-name {
+    display: inline-block;
+    margin-left: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #142f58;
+    vertical-align: middle;
+}
 
-    .info {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 20px;
-    }
+.company-slogan {
+    font-size: 9px;
+    color: #667085;
+    margin-top: 4px;
+}
 
-    .info td {
-        padding: 5px 0;
-        vertical-align: top;
-    }
+.company-contact {
+    width: 32%;
+    text-align: right;
+    font-size: 8px;
+    color: #667085;
+    line-height: 1.45;
+    vertical-align: middle;
+}
 
-    .label {
-        color: #64748b;
-        width: 120px;
-    }
+/* =====================================================
+   FOOTER FIXE
+   ===================================================== */
 
-    table.items {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 12px;
-    }
+.footer {
+    position: fixed;
+    bottom: -55px;
+    left: 0;
+    right: 0;
+    height: 40px;
+    border-top: 1px solid #D0D5DD;
+    font-size: 8px;
+    color: #667085;
+}
 
-    table.items th {
-        background: #0f172a;
-        color: white;
-        font-weight: bold;
-        padding: 8px;
-        text-align: left;
-    }
+.footer-table {
+    width: 100%;
+    border-collapse: collapse;
+}
 
-    table.items td {
-        border-bottom: 1px solid #e5e7eb;
-        padding: 8px;
-    }
+.footer-table td {
+    vertical-align: middle;
+    line-height: 1.45;
+}
 
-    .muted {
-        color: #64748b;
-        font-size: 8px;
-    }
+.footer-left {
+    width: 38%;
+    text-align: left;
+}
 
-    .total-box {
-        margin-top: 18px;
-        width: 260px;
-        margin-left: auto;
-        border-top: 2px solid #0f172a;
-        padding-top: 10px;
-    }
+.footer-center {
+    width: 30%;
+    text-align: center;
+    font-weight: bold;
+}
 
-    .total-label {
-        font-weight: bold;
-        font-size: 12px;
-    }
+.footer-right {
+    width: 32%;
+    text-align: left;
+    padding-left: 8px;
+}
 
-    .total-value {
-        font-weight: bold;
-        font-size: 17px;
-        text-align: right;
-    }
+/* =====================================================
+   TITRE
+   ===================================================== */
 
-    .footer {
-        position: fixed;
-        bottom: -25px;
-        left: 0;
-        right: 0;
-        border-top: 1px solid #e5e7eb;
-        padding-top: 8px;
-        color: #64748b;
-        font-size: 8px;
-    }
+.title {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #172033;
+}
 
-    .footer-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
+.subtitle {
+    color: #64748b;
+    margin-bottom: 18px;
+}
 
-    .footer-right {
-        text-align: right;
-    }
+/* =====================================================
+   INFORMATIONS
+   ===================================================== */
+
+.info {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.info td {
+    padding: 5px 0;
+    vertical-align: top;
+}
+
+.label {
+    color: #64748b;
+    width: 120px;
+}
+
+/* =====================================================
+   TABLEAU DES PRODUITS
+   ===================================================== */
+
+table.items {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+table.items thead {
+    display: table-header-group;
+}
+
+table.items tr {
+    page-break-inside: avoid;
+}
+
+table.items th {
+    background: #172033;
+    color: #FFFFFF;
+    font-weight: bold;
+    padding: 8px;
+    text-align: left;
+}
+
+table.items td {
+    border-bottom: 1px solid #D0D5DD;
+    padding: 8px;
+}
+
+.muted {
+    color: #64748b;
+    font-size: 8px;
+}
+
+/* =====================================================
+   TOTAL
+   ===================================================== */
+
+.total-box {
+    margin-top: 18px;
+    width: 260px;
+    margin-left: auto;
+    border-top: 2px solid #172033;
+    padding-top: 10px;
+}
+
+.total-label {
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.total-value {
+    font-weight: bold;
+    font-size: 17px;
+    text-align: right;
+}
 </style>
 </head>
 
 <body>
 
+<!-- ======================================================
+     HEADER
+     ====================================================== -->
+
 <div class="header">
+
     <table class="header-table">
+
         <tr>
-            <td class="header-left">
+
+            <td class="header-logo">
                 {$logoHtml}
+            </td>
+
+            <td>
 
                 <div class="company-name">
-                    {$this->e($this->expediteurNom)}
+
+                    <span>{$nomSociete}</span>
+
+
+
                 </div>
 
                 <div class="company-slogan">
-                    Honorez l'Afrique Dans la Grandeur
+                    {$slogan}
                 </div>
+
             </td>
 
-            <td class="header-right">
-                <strong>IFU</strong><br>
-                {$this->e($this->ifu)}
+            <td class="company-contact">
+                {$adresseEntete}<br>
+                {$telephoneEntete}<br>
+                {$email}<br>
+                {$site}
             </td>
+
         </tr>
+
     </table>
+
 </div>
 
 <div class="title">
@@ -653,34 +813,81 @@ class AchatController extends AbstractController
     </table>
 </div>
 
+<!-- ======================================================
+     FOOTER
+     ====================================================== -->
+
 <div class="footer">
+
     <table class="footer-table">
+
         <tr>
-            <td>
-                {$this->e($this->expediteurNom)}
-                — Gestion commerciale
+
+            <!-- IDENTITÉ ENTREPRISE -->
+
+            <td class="footer-left">
+                {$nomSociete}<br>
+                Comptoir Mondial de Distribution et de Services
             </td>
 
-            <td class="footer-right">
-                IFU : {$this->e($this->ifu)}
+            <!-- IDENTIFIANTS LÉGAUX -->
+
+            <td class="footer-center">
+                IFU : {$ifuPdf}<br>
+                RCCM : {$rccmPdf}
             </td>
+
+            <!-- DATE DE GÉNÉRATION -->
+
+            <td class="footer-right">
+                Rapport généré le {$dateGeneration}
+            </td>
+
         </tr>
+
     </table>
+
 </div>
 
 </body>
 </html>
 HTML;
 
-        $dompdf = new Dompdf();
+       $options = new Options();
 
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper(
-            'A4',
-            'portrait'
-        );
+$options->set('isRemoteEnabled', true);
+$options->set('isHtml5ParserEnabled', true);
+$options->set('defaultFont', 'DejaVu Sans');
 
-        $dompdf->render();
+$dompdf = new Dompdf($options);
+
+$dompdf->loadHtml($html, 'UTF-8');
+
+$dompdf->setPaper(
+    'A4',
+    'portrait'
+);
+
+$dompdf->render();
+
+/*
+ * Pagination automatique.
+ */
+
+$canvas = $dompdf->getCanvas();
+
+$font = $dompdf
+    ->getFontMetrics()
+    ->getFont('DejaVu Sans', 'normal');
+
+$canvas->page_text(
+    $canvas->get_width() - 80,
+    $canvas->get_height() - 28,
+    'Page {PAGE_NUM} / {PAGE_COUNT}',
+    $font,
+    8,
+    [0.40, 0.44, 0.50]
+);
 
         return new Response(
             $dompdf->output(),

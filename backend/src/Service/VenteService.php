@@ -79,6 +79,7 @@ class VenteService
                 $ligne->setQuantite($quantite);
                 $ligne->setType($typeLigne);
                 $ligne->setPrixUnitaire($prixUnitaire);
+                $ligne->setPrixAchatUnitaire($produit->getPrixAchat());
                 $vente->addLigne($ligne);
 
                 $total = bcadd($total, bcmul($quantite, $prixUnitaire, 2), 2);
@@ -191,6 +192,7 @@ class VenteService
                 $ligne->setQuantite($quantite);
                 $ligne->setType($typeLigne);
                 $ligne->setPrixUnitaire($prixUnitaire);
+                $ligne->setPrixAchatUnitaire($produit->getPrixAchat());
                 $vente->addLigne($ligne);
 
                 $total = bcadd($total, bcmul($quantite, $prixUnitaire, 2), 2);

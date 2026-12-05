@@ -26,9 +26,15 @@ export async function apiFetch(path, { method = 'GET', body, token, headers = {}
 
   // token expiré ou invalide sur une route protégée : déclenche la déconnexion
   // (mais pas sur /api/login lui-même, où un 401 veut juste dire "mauvais mot de passe")
-  if (res.status === 401 && path !== '/api/login') {
-    onUnauthorized();
-  }
+ const publicAuthRoutes = [
+  '/api/login',
+  '/api/login/verification',
+  '/api/login/verification/renvoyer',
+];
+
+if (res.status === 401 && !publicAuthRoutes.includes(path)) {
+  onUnauthorized();
+}
 
   const data = await res.json().catch(() => null);
 

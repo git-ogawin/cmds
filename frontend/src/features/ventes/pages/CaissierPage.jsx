@@ -59,7 +59,7 @@ function formaterEquivalence(produit) {
 
   if (
     Number.isFinite(equivalence) &&
-    equivalence > 0 
+    equivalence > 0
   ) {
     return `${equivalence} ${uniteDetail}`;
   }
@@ -104,6 +104,9 @@ export default function CaissierPage() {
       telephone: '',
     });
 
+  const [clientInfoOuvert, setClientInfoOuvert] = useState(false);
+
+  const [articlesOuverts, setArticlesOuverts] = useState(() => new Set());
   const [error, setError] =
     useState(null);
 
@@ -572,9 +575,9 @@ export default function CaissierPage() {
             (l) => ({
               produit:
                 l.produit,
-              
+
               categorie:
-                l.produit.categorie,  
+                l.produit.categorie,
 
               prixUnitaire:
                 parseFloat(
@@ -1066,8 +1069,9 @@ export default function CaissierPage() {
                 ZONE PRODUITS GLISSABLE
                 ================================================= */}
 
-            <div className="
-              min-h-0
+           <div className="
+              min-h-[240px]
+              max-h-[45vh]
               flex-1
               overflow-y-auto
               overscroll-contain
@@ -1075,6 +1079,7 @@ export default function CaissierPage() {
               pb-24
               touch-pan-y
               [-webkit-overflow-scrolling:touch]
+              lg:max-h-none
               lg:pb-4
             ">
 
@@ -1331,7 +1336,7 @@ export default function CaissierPage() {
                             py-2
                           ">
 
-                           
+
 
                             <p className="
                               mt-1
@@ -1473,6 +1478,8 @@ export default function CaissierPage() {
         flex
         w-full
         min-w-0
+        max-h-[75vh]
+        min-h-[420px]
         flex-col
         overflow-hidden
         rounded-3xl
@@ -1482,6 +1489,7 @@ export default function CaissierPage() {
         lg:w-[410px]
         lg:shrink-0
         lg:h-[calc(100vh-8rem)]
+        lg:max-h-none
         lg:min-h-0
       ">
 
@@ -1578,20 +1586,26 @@ export default function CaissierPage() {
               p-3
             ">
 
-              <div className="
-                mb-3
+              <button
+              type="button"
+              onClick={() =>
+                setClientInfoOuvert((prev) => !prev)
+              }
+              aria-expanded={clientInfoOuvert}
+              className="
                 flex
+                w-full
                 items-center
+                justify-between
                 gap-2
-              ">
+                text-left
+                touch-manipulation
+              "
+            >
+              <span className="flex items-center gap-2">
+                <User className="h-4 w-4 text-primary" />
 
-                <User className="
-                  h-4
-                  w-4
-                  text-primary
-                " />
-
-                <p className="
+                <span className="
                   text-xs
                   font-bold
                   uppercase
@@ -1599,10 +1613,17 @@ export default function CaissierPage() {
                   text-muted-foreground
                 ">
                   Informations client
-                </p>
+                </span>
+              </span>
 
-              </div>
+              <span className="text-xs text-primary">
+                {clientInfoOuvert ? 'Masquer' : 'Afficher'}
+              </span>
+            </button>
+               {/* CHAMPS CLIENT : VISIBLES UNIQUEMENT SI OUVERTS */}
 
+        {clientInfoOuvert && (
+            <>
               <div className="
                 grid
                 grid-cols-1
@@ -1749,24 +1770,27 @@ export default function CaissierPage() {
                   {telError}
                 </p>
               )}
-
+               </>
+              )}
             </div>
           )}
+
 
         </div>
 
         {/* LIGNES PANIER */}
 
         <div className="
-          min-h-[280px]
-          flex-1
-          overflow-y-auto
-          overscroll-contain
-          p-3
-          sm:p-4
-          touch-pan-y
-          [-webkit-overflow-scrolling:touch]
-        ">
+        min-h-0
+        flex-1
+        overflow-x-hidden
+        overflow-y-auto
+        overscroll-y-contain
+        p-3
+        sm:p-4
+        touch-pan-y
+        [-webkit-overflow-scrolling:touch]
+      ">
 
           {panier.length ===
           0 ? (
@@ -1821,50 +1845,69 @@ export default function CaissierPage() {
 
             <div className="space-y-3">
 
-              {panier.map(
-                (
-                  item,
-                  index
-                ) => (
+              {panier.map((item, index) => {
+              const itemKey = `${item.produitId}-${item.type}`;
+              const estOuvert = articlesOuverts.has(itemKey);
 
-                  <div
-                    key={`${item.produitId}-${item.type}`}
-                    className="
-                      group
-                      rounded-2xl
-                      border
-                      bg-background
-                      p-3
-                      shadow-sm
-                      transition-all
-                      duration-300
-                      hover:shadow-md
-                    "
-                    style={{
-                      animation:
-                        `fadeInUp .3s ease-out ${index * 35}ms both`,
-                    }}
-                  >
+              const basculerArticle = () => {
+                setArticlesOuverts((prev) => {
+                  const next = new Set(prev);
 
-                    <div className="
-                      flex
-                      items-start
-                      justify-between
-                      gap-3
-                    ">
+                  if (next.has(itemKey)) {
+                    next.delete(itemKey);
+                  } else {
+                    next.add(itemKey);
+                  }
 
-                      <div className="
+                  return next;
+                });
+              };
+
+              return (
+                <div
+                  key={itemKey}
+                  className="
+                    group
+                    rounded-2xl
+                    border
+                    bg-background
+                    p-3
+                    shadow-sm
+                    transition-all
+                    duration-300
+                    hover:shadow-md
+                  "
+                  style={{
+                    animation: `fadeInUp .3s ease-out ${index * 35}ms both`,
+                  }}
+                >
+                  {/* EN-TÊTE CLIQUABLE */}
+
+                  <div className="flex items-center gap-2">
+
+                    <button
+                      type="button"
+                      onClick={basculerArticle}
+                      aria-expanded={estOuvert}
+                      className="
+                        flex
                         min-w-0
-                      ">
+                        flex-1
+                        items-center
+                        justify-between
+                        gap-2
+                        text-left
+                        touch-manipulation
+                      "
+                    >
+                      <div className="min-w-0">
 
                         <p className="
-                          font-bold
-                          text-sm
                           break-words
+                          text-sm
+                          font-bold
                         ">
-                          {
-                            item.nom
-                          }
+                          {item.nom}
                         </p>
 
                         <div className="
@@ -1874,22 +1917,15 @@ export default function CaissierPage() {
                           items-center
                           gap-1.5
                         ">
-
                           <Badge
                             variant={
-                              item.type ===
-                              'gros'
+                              item.type === 'gros'
                                 ? 'secondary'
                                 : 'outline'
                             }
-                            className="
-                              text-[10px]
-                            "
+                            className="text-[10px]"
                           >
-                            {item.type ===
-                            'gros'
-                              ? 'Gros'
-                              : 'Détail'}
+                            {item.type === 'gros' ? 'Gros' : 'Détail'}
                           </Badge>
 
                           {item.categorie && (
@@ -1902,265 +1938,253 @@ export default function CaissierPage() {
                               font-medium
                               text-muted-foreground
                             ">
-                              {
-                                item.categorie
-                              }
+                              {item.categorie}
                             </span>
                           )}
+                           {/* EQUIVALENCE */}
+
+                      {(item.equivalence ||
+                        item.uniteDetail ||
+                        item.uniteGros) && (
+                        <span className="
+                          mt-3
+                          rounded-xl
+                          bg-muted/50
+                          px-3
+                          py-2
+                        ">
+                          <p className="
+                            mt-0.5
+                            text-xs
+                            font-semibold
+                          ">
+                            {formaterEquivalence(item)}
+                          </p>
+                        </span>
+                      )}
 
                         </div>
 
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          retirerDuPanier(
-                            item.produitId,
-                            item.type
-                          )
-                        }
-                        className="
-                          shrink-0
-                          rounded-lg
-                          p-2
-                          text-destructive
-                          transition-all
-                          hover:bg-destructive/10
-                          active:scale-90
-                          touch-manipulation
-                        "
-                        aria-label={`Retirer ${item.nom}`}
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
+                      <span className="
+                        shrink-0
+                        text-xs
+                        font-medium
+                        text-primary
+                      ">
+                        {estOuvert ? 'Masquer' : 'Plus'}
+                      </span>
 
-                    </div>
+                    </button>
 
-                    {/* EQUIVALENCE */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        retirerDuPanier(item.produitId, item.type)
+                      }
+                      className="
+                        shrink-0
+                        rounded-lg
+                        p-2
+                        text-destructive
+                        transition-all
+                        hover:bg-destructive/10
+                        active:scale-90
+                        touch-manipulation
+                      "
+                      aria-label={`Retirer ${item.nom}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
 
-                    {(item.equivalence ||
-                      item.uniteDetail ||
-                      item.uniteGros) && (
+                  </div>
+
+                  {/* DÉTAILS ET CONTRÔLES */}
+
+                 <div className={`
+                      ${estOuvert ? 'block' : 'hidden'}
+                      lg:!block
+                      animate-[fadeInUp_.2s_ease-out]
+                    `}>
+
+                      {/* CONTRÔLES QUANTITÉ ET PRIX */}
+
                       <div className="
                         mt-3
-                        rounded-xl
-                        bg-muted/50
-                        px-3
-                        py-2
-                      ">
-
-                       
-
-                        <p className="
-                          mt-0.5
-                          text-xs
-                          font-semibold
-                        ">
-                          {formaterEquivalence(
-                            item
-                          )}
-                        </p>
-
-                      </div>
-                    )}
-
-                    {/* CONTRÔLES */}
-
-                    <div className="
-                      mt-3
-                      flex
-                      flex-col
-                      gap-3
-                      sm:flex-row
-                      sm:items-center
-                      sm:justify-between
-                    ">
-
-                      <div className="
                         flex
-                        w-fit
-                        items-center
-                        gap-1
-                        rounded-xl
-                        bg-muted
-                        p-1
+                        flex-col
+                        gap-3
+                        sm:flex-row
+                        sm:items-center
+                        sm:justify-between
                       ">
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            incrementerQuantite(
-                              item.produitId,
-                              item.type,
-                              -1
-                            )
-                          }
-                          className="
-                            flex
-                            h-9
-                            w-9
-                            items-center
-                            justify-center
-                            rounded-lg
-                            bg-card
-                            shadow-sm
-                            transition-all
-                            hover:bg-accent
-                            active:scale-90
-                            touch-manipulation
-                          "
-                          aria-label="Diminuer la quantité"
-                        >
-                          <Minus className="h-4 w-4" />
-                        </button>
-
-                        <Input
-                          type="text"
-                          inputMode="decimal"
-                          value={
-                            item.quantite
-                          }
-                          onChange={(e) =>
-                            definirQuantiteManuelle(
-                              item.produitId,
-                              item.type,
-                              e.target
-                                .value
-                            )
-                          }
-                          className="
-                            h-9
-                            w-16
-                            border-0
-                            bg-card
-                            px-1
-                            text-center
-                            font-bold
-                            tabular-nums
-                          "
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            incrementerQuantite(
-                              item.produitId,
-                              item.type,
-                              1
-                            )
-                          }
-                          className="
-                            flex
-                            h-9
-                            w-9
-                            items-center
-                            justify-center
-                            rounded-lg
-                            bg-card
-                            shadow-sm
-                            transition-all
-                            hover:bg-accent
-                            active:scale-90
-                            touch-manipulation
-                          "
-                          aria-label="Augmenter la quantité"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-
-                        <span className="
-                          px-1
-                          text-xs
-                          font-medium
-                          text-muted-foreground
-                        ">
-                          {
-                            item.unite ||
-                            'unité'
-                          }
-                        </span>
-
-                      </div>
-
-                      {canEditPrice ? (
 
                         <div className="
                           flex
-                          w-full
+                          w-fit
                           items-center
                           gap-1
-                          sm:w-auto
+                          rounded-xl
+                          bg-muted
+                          p-1
                         ">
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              incrementerQuantite(
+                                item.produitId,
+                                item.type,
+                                -1
+                              )
+                            }
+                            className="
+                              flex
+                              h-9
+                              w-9
+                              items-center
+                              justify-center
+                              rounded-lg
+                              bg-card
+                              shadow-sm
+                              transition-all
+                              hover:bg-accent
+                              active:scale-90
+                              touch-manipulation
+                            "
+                            aria-label="Diminuer la quantité"
+                          >
+                            <Minus className="h-4 w-4" />
+                          </button>
 
                           <Input
                             type="text"
                             inputMode="decimal"
-                            value={
-                              item.prixUnitaire
-                            }
+                            value={item.quantite}
                             onChange={(e) =>
-                              definirPrixManuel(
+                              definirQuantiteManuelle(
                                 item.produitId,
                                 item.type,
-                                e.target
-                                  .value
+                                e.target.value
                               )
                             }
                             className="
                               h-9
-                              w-full
-                              text-right
-                              text-sm
+                              w-16
+                              border-0
+                              bg-card
+                              px-1
+                              text-center
                               font-bold
                               tabular-nums
-                              sm:w-28
                             "
                           />
 
+                          <button
+                            type="button"
+                            onClick={() =>
+                              incrementerQuantite(
+                                item.produitId,
+                                item.type,
+                                1
+                              )
+                            }
+                            className="
+                              flex
+                              h-9
+                              w-9
+                              items-center
+                              justify-center
+                              rounded-lg
+                              bg-card
+                              shadow-sm
+                              transition-all
+                              hover:bg-accent
+                              active:scale-90
+                              touch-manipulation
+                            "
+                            aria-label="Augmenter la quantité"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+
                           <span className="
+                            px-1
                             text-xs
-                            font-bold
+                            font-medium
+                            text-muted-foreground
                           ">
-                            F
+                            {item.unite || 'unité'}
                           </span>
 
                         </div>
 
-                      ) : (
+                        {canEditPrice ? (
 
-                        <div className="
-                          text-right
-                        ">
-
-                          <p className="
-                            text-[10px]
-                            text-muted-foreground
+                          <div className="
+                            flex
+                            w-full
+                            items-center
+                            gap-1
+                            sm:w-auto
                           ">
-                            Prix unitaire
-                          </p>
+                            <Input
+                              type="text"
+                              inputMode="decimal"
+                              value={item.prixUnitaire}
+                              onChange={(e) =>
+                                definirPrixManuel(
+                                  item.produitId,
+                                  item.type,
+                                  e.target.value
+                                )
+                              }
+                              className="
+                                h-9
+                                w-full
+                                text-right
+                                text-sm
+                                font-bold
+                                tabular-nums
+                                sm:w-28
+                              "
+                            />
 
-                          <p className="
-                            text-base
-                            font-black
-                            tabular-nums
-                            text-primary
-                          ">
-                            {formaterPrix(
-                              item.prixUnitaire
-                            )}{' '}
-                            F
-                          </p>
+                            <span className="text-xs font-bold">
+                              F
+                            </span>
+                          </div>
 
-                        </div>
+                        ) : (
 
-                      )}
+                          <div className="text-right">
+                            <p className="
+                              text-[10px]
+                              text-muted-foreground
+                            ">
+                              Prix unitaire
+                            </p>
+
+                            <p className="
+                              text-base
+                              font-black
+                              tabular-nums
+                              text-primary
+                            ">
+                              {formaterPrix(item.prixUnitaire)} F
+                            </p>
+                          </div>
+
+                        )}
+
+                      </div>
 
                     </div>
 
-                  </div>
-                )
-              )}
+                </div>
+              );
+            })}
 
             </div>
           )}

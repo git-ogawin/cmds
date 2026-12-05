@@ -43,7 +43,8 @@ final class PerteService
                 ->setQuantite($quantite)
                 ->setCause($cause)
                 ->setCommentaire($commentaire)
-                ->setDeclarePar($declarant);
+                ->setDeclarePar($declarant)
+                ->setPrixAchatUnitaire($produit->getPrixAchat());
 
             $this->stockService->decrementer(
                 $produit,

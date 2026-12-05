@@ -62,6 +62,8 @@ class AchatService
             $ligne->setQuantite($quantite);
             $ligne->setPrixUnitaire($prixUnitaire);
             $achat->addLigne($ligne);
+            $produit->setPrixAchat($prixUnitaire);
+
 
             $total = bcadd($total, bcmul($quantite, $prixUnitaire, 2), 2);
         }

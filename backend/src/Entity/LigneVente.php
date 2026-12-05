@@ -41,6 +41,8 @@ class LigneVente
     #[ORM\Column(type: 'decimal', precision: 10, scale: 2)]
     private string $prixUnitaire;
 
+    #[ORM\Column(type: 'decimal', precision: 10, scale: 2, nullable: true)]
+private ?string $prixAchatUnitaire = null;
     public function __construct()
     {
         $this->id = Uuid::v7();
@@ -107,6 +109,18 @@ class LigneVente
     public function setPrixUnitaire(string $prixUnitaire): static
     {
         $this->prixUnitaire = $prixUnitaire;
+
+        return $this;
+    }
+
+    public function getPrixAchatUnitaire(): ?string
+    {
+        return $this->prixAchatUnitaire;
+    }
+
+    public function setPrixAchatUnitaire(?string $prixAchatUnitaire): static
+    {
+        $this->prixAchatUnitaire = $prixAchatUnitaire;
 
         return $this;
     }

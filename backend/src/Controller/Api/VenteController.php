@@ -41,8 +41,10 @@ class VenteController extends AbstractController
         #[CurrentUser] User $user
     ): JsonResponse {
         if (
-            !$this->isGranted('ROLE_CAISSIER')
-            && !$this->isGranted('ROLE_VENDEUR')
+            !$this->isGranted('ROLE_ADMIN')
+            && !$this->isGranted('ROLE_GERANT')
+             && !$this->isGranted('ROLE_CAISSIER')
+              && !$this->isGranted('ROLE_VENDEUR')
         ) {
             throw $this->createAccessDeniedException();
         }
@@ -229,6 +231,32 @@ class VenteController extends AbstractController
                 'error' => true,
                 'message' => 'Format de date invalide.',
             ], 400);
+        }
+
+
+        /*
+        * =========================================================
+        * FILTRE TYPE DE VENTE
+        * =========================================================
+        */
+
+        $typeStr = trim(
+            (string) $request->query->get('type', '')
+        );
+
+        if ($typeStr !== '') {
+            $type = TypeVente::tryFrom($typeStr);
+
+            if ($type === null) {
+                return $this->json([
+                    'error' => true,
+                    'message' => 'Type de vente invalide.',
+                ], 400);
+            }
+
+            $qb
+                ->andWhere('v.type = :type')
+                ->setParameter('type', $type);
         }
 
         /*
@@ -643,11 +671,19 @@ public function exportPdf(
     Request $request,
     #[CurrentUser] User $user
 ): Response {
-    $this->denyAccessUnlessGranted('ROLE_CAISSIER');
+    if (
+    !$this->isGranted('ROLE_ADMIN')
+     && !$this->isGranted('ROLE_GERANT')
+    && !$this->isGranted('ROLE_CAISSIER')
+) {
+    throw $this->createAccessDeniedException();
+}
 
     $qb = $this->ventes
         ->createQueryBuilder('v');
 
+
+    $magasinRapport = null;
     /*
      * =========================================================
      * PÉRIMÈTRE DU MAGASIN
@@ -668,6 +704,7 @@ public function exportPdf(
                 'magasinId',
                 ''
             )
+
         );
 
         if ($magasinId !== '') {
@@ -675,6 +712,7 @@ public function exportPdf(
                 $magasinId
             );
 
+        $magasinRapport = $magasin;
             if (!$magasin) {
                 return $this->json([
                     'error' => true,
@@ -694,7 +732,7 @@ public function exportPdf(
         }
     } else {
         $magasin = $user->getMagasin();
-
+        $magasinRapport = $magasin;
         if (!$magasin) {
             return $this->json([
                 'error' => true,
@@ -763,6 +801,33 @@ public function exportPdf(
                 );
         }
     }
+
+
+        /*
+        * =========================================================
+        * FILTRE TYPE DE VENTE
+        * =========================================================
+        */
+
+        $typeStr = trim(
+            (string) $request->query->get('type', '')
+        );
+
+        if ($typeStr !== '') {
+            $type = TypeVente::tryFrom($typeStr);
+
+            if ($type === null) {
+                return $this->json([
+                    'error' => true,
+                    'message' => 'Type de vente invalide.',
+                ], 400);
+            }
+
+            $qb
+                ->andWhere('v.type = :type')
+                ->setParameter('type', $type);
+        }
+
 
     /*
      * =========================================================
@@ -918,6 +983,7 @@ public function exportPdf(
         'montant' => 'v.montantTotal',
         'numero' => 'v.numero',
         'statut' => 'v.statut',
+        'type'   => 'v.type',
     ];
 
     $sortField =
@@ -1060,6 +1126,37 @@ public function exportPdf(
      * =========================================================
      */
 
+    $nomEntete = $magasinRapport
+        ? $magasinRapport->getNom()
+        : CompanyInfo::NOM;
+
+    $adresseMagasin = $magasinRapport
+        ? trim($magasinRapport->getAdresse())
+        : '';
+
+    $telephoneMagasin = $magasinRapport
+        ? trim((string) $magasinRapport->getTelephone())
+        : '';
+
+    $adresseEntete = $adresseMagasin !== ''
+        ? $adresseMagasin
+        : CompanyInfo::ADRESSE;
+
+    $telephoneEntete = $telephoneMagasin !== ''
+        ? $telephoneMagasin
+        : CompanyInfo::TELEPHONE;
+
+    $libelleMagasin = $magasinRapport !== null
+    ? 'Magasin : ' . $magasinRapport->getNom()
+    : 'Tous les magasins';
+
+    $libelleMagasin = $this->e($libelleMagasin);
+
+    // Échapper les valeurs avant leur insertion dans le HTML.
+    $adresseEntete = $this->e($adresseEntete);
+    $telephoneEntete = $this->e($telephoneEntete);
+
+
     $nomSociete = $this->e(
         CompanyInfo::NOM
     );
@@ -1083,6 +1180,9 @@ public function exportPdf(
     $site = $this->e(
         CompanyInfo::SITE
     );
+
+    $ifu = $this->e(CompanyInfo::IFU);
+    $rccm = $this->e(CompanyInfo::RCCM);
 
     $periode = sprintf(
         'Du %s au %s',
@@ -1161,6 +1261,15 @@ public function exportPdf(
         color: #172033;
     }
 
+    .store-name {
+        display: inline-block;
+        margin-left: 200px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #142f58;
+        vertical-align: middle;
+    }
+
     .company-slogan {
         font-size: 9px;
         color: #667085;
@@ -1194,14 +1303,26 @@ public function exportPdf(
         border-collapse: collapse;
     }
 
+    .footer-table td {
+        vertical-align: middle;
+    }
+
     .footer-left {
+        width: 38%;
         text-align: left;
     }
 
-    .footer-right {
-        text-align: right;
+    .footer-center {
+        width: 30%;
+        text-align: center;
+        white-space: nowrap;
+        font-weight: bold;
     }
 
+    .footer-right {
+        width: 32%;
+        text-align: right;
+    }
     /* =====================================================
        TITRE
        ===================================================== */
@@ -1367,9 +1488,9 @@ public function exportPdf(
             <td>
 
                 <div class="company-name">
-                    {$nomSociete}
+                    <span>{$nomSociete}</span>
+                    <span class="store-name">{$libelleMagasin}</span>
                 </div>
-
                 <div class="company-slogan">
                     {$slogan}
                 </div>
@@ -1377,8 +1498,8 @@ public function exportPdf(
             </td>
 
             <td class="company-contact">
-                {$adresse}<br>
-                {$telephone}<br>
+                {$adresseEntete}<br>
+                {$telephoneEntete}<br>
                 {$email}<br>
                 {$site}
             </td>
@@ -1399,12 +1520,21 @@ public function exportPdf(
 
         <tr>
 
+            <!-- GAUCHE : IDENTITÉ DE LA SOCIÉTÉ -->
             <td class="footer-left">
                 {$nomSociete}
                 —
                 Comptoir Mondial de Distribution et de Services
             </td>
 
+            <!-- CENTRE : IDENTIFIANTS LÉGAUX -->
+            <td class="footer-center">
+                IFU : {$ifu}
+                —
+                RCCM : {$rccm}
+            </td>
+
+            <!-- DROITE : DATE ET PAGINATION -->
             <td class="footer-right">
                 Rapport du {$dateGeneration}
                 — Page <span class="page-number"></span>
@@ -1656,10 +1786,12 @@ HTML;
     public function showByNumero(
         string $numero
     ): JsonResponse {
-        $this->denyAccessUnlessGranted(
-            'ROLE_VENDEUR'
-        );
-
+       if (
+            !$this->isGranted('ROLE_VENDEUR')
+            && !$this->isGranted('ROLE_CAISSIER')
+        ) {
+            throw $this->createAccessDeniedException();
+        }
         $vente =
             $this->ventes->findOneBy([
                 'numero' => $numero,
@@ -1689,9 +1821,14 @@ HTML;
     public function livrer(
         string $id
     ): JsonResponse {
-        $this->denyAccessUnlessGranted(
-            'ROLE_VENDEUR'
-        );
+       if (
+            !$this->isGranted('ROLE_VENDEUR')
+            && !$this->isGranted('ROLE_CAISSIER')
+        ) {
+            throw $this->createAccessDeniedException(
+                'Seuls les vendeurs et les caissiers peuvent livrer une vente.'
+            );
+        }
 
         $vente =
             $this->findOrFail($id);

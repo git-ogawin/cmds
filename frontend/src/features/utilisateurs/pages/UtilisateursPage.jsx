@@ -1,14 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useUtilisateurs } from '../hooks/useUtilisateurs';
 import { utilisateursApi } from '@/api/utilisateurs';
 import { useAuth } from '@/auth/useAuth';
 
 import { UserFormModal } from '../components/UserFormModal';
+import { UserHistoryModal } from '../components/UserHistoryModal';
 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Pagination } from '@/components/shared/Pagination';
+
+import { ActionMenu } from '@/components/shared/ActionMenu';
 
 import {
   Table,
@@ -30,7 +34,10 @@ import {
   AlertCircle,
   CheckCircle,
   Filter,
+  History,
   Loader2,
+  Pencil,
+  Power,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -72,6 +79,13 @@ function getRoleClass(role) {
   }
 }
 
+function getInitiales(user) {
+  const prenom = (user?.prenom ?? '').trim();
+  const nom = (user?.nom ?? '').trim();
+
+  return `${prenom.charAt(0)}${nom.charAt(0)}`.toUpperCase() || 'U';
+}
+
 export default function UtilisateursPage() {
   const { token } = useAuth();
 
@@ -84,6 +98,11 @@ export default function UtilisateursPage() {
 
   const [modalOpen, setModalOpen] =
     useState(false);
+
+    const [utilisateurEnEdition, setUtilisateurEnEdition] = useState(null);
+    const [page, setPage] = useState(1);
+
+    const PAGE_SIZE = 12;
 
   const [togglingId, setTogglingId] =
     useState(null);
@@ -105,6 +124,37 @@ export default function UtilisateursPage() {
 
   const [confirmUser, setConfirmUser] =
     useState(null);
+
+  const [utilisateurHistorique, setUtilisateurHistorique] = useState(null);
+
+  const ouvrirEdition = (user) => {
+    setUtilisateurEnEdition(user);
+    setActionError(null);
+    setModalOpen(true);
+  };
+
+  const obtenirActionsUtilisateur = (user) => [
+  {
+    key: 'modifier',
+    label: 'Modifier',
+    icon: Pencil,
+    onClick: () => ouvrirEdition(user),
+  },
+  {
+    key: 'statut',
+    label: user.actif ? 'Désactiver' : 'Activer',
+    icon: Power,
+    destructive: user.actif,
+    disabled: togglingId === user.id,
+    onClick: () => handleToggleActif(user),
+  },
+ {
+  key: 'historique',
+  label: 'Historique',
+  icon: History,
+  onClick: () => setUtilisateurHistorique(user),
+},
+];
 
   /*
    * =========================================================
@@ -225,6 +275,32 @@ export default function UtilisateursPage() {
     statusFilter,
     magasinFilter,
   ]);
+
+    useEffect(() => {
+    setPage(1);
+    }, [search, roleFilter, statusFilter, magasinFilter]);
+
+    const totalPages = Math.max(
+      1,
+      Math.ceil(utilisateursFiltres.length / PAGE_SIZE)
+    );
+
+    const pageCourante = Math.min(page, totalPages);
+
+    const utilisateursPagines = utilisateursFiltres.slice(
+      (pageCourante - 1) * PAGE_SIZE,
+      pageCourante * PAGE_SIZE
+    );
+
+    const debutAffichage = utilisateursFiltres.length === 0
+  ? 0
+  : (pageCourante - 1) * PAGE_SIZE + 1;
+
+    const finAffichage = Math.min(
+      pageCourante * PAGE_SIZE,
+      utilisateursFiltres.length
+    );
+
 
   /*
    * =========================================================
@@ -391,9 +467,10 @@ export default function UtilisateursPage() {
 
             <Button
               type="button"
-              onClick={() =>
-                setModalOpen(true)
-              }
+              onClick={() => {
+              setUtilisateurEnEdition(null);
+              setModalOpen(true);
+            }}
               className="flex-1 gap-2 sm:flex-none"
             >
               <UserPlus className="h-4 w-4" />
@@ -797,7 +874,7 @@ export default function UtilisateursPage() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    utilisateursFiltres.map(
+                   utilisateursPagines.map(
                       (user) => (
                         <TableRow
                           key={user.id}
@@ -875,43 +952,11 @@ export default function UtilisateursPage() {
                           </TableCell>
 
                           {/* ACTION */}
-
-                          <TableCell className="text-right">
-
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={
-                                user.actif
-                                  ? 'outline'
-                                  : 'default'
-                              }
-                              disabled={
-                                togglingId ===
-                                user.id
-                              }
-                              onClick={() =>
-                                handleToggleActif(
-                                  user
-                                )
-                              }
-                              className={
-                                user.actif
-                                  ? 'border-destructive/30 text-destructive hover:bg-destructive/10'
-                                  : ''
-                              }
-                            >
-                              {togglingId ===
-                              user.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : user.actif ? (
-                                'Désactiver'
-                              ) : (
-                                'Activer'
-                              )}
-                            </Button>
-
-                          </TableCell>
+                        <TableCell className="text-right">
+                          <ActionMenu
+                            items={obtenirActionsUtilisateur(user)}
+                          />
+                        </TableCell>
 
                         </TableRow>
                       )
@@ -925,145 +970,120 @@ export default function UtilisateursPage() {
           </Card>
 
           {/* ===================================================
-              MOBILE
-          =================================================== */}
+            MOBILE
+        =================================================== */}
 
-          <div className="space-y-3 md:hidden">
+       <div className="space-y-3 md:hidden">
+  {utilisateursFiltres.length === 0 ? (
+    <Card className="rounded-2xl">
+      <CardContent className="flex min-h-[220px] flex-col items-center justify-center text-center">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
+          <Users className="h-7 w-7 text-muted-foreground/50" />
+        </div>
 
-            {utilisateursFiltres.length === 0 ? (
-              <Card className="rounded-2xl">
-                <CardContent className="flex min-h-[220px] flex-col items-center justify-center text-center">
+        <h3 className="font-semibold">Aucun utilisateur trouvé</h3>
 
-                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                    <Users className="h-7 w-7 text-muted-foreground/50" />
-                  </div>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+          Modifiez les filtres ou créez un nouvel utilisateur.
+        </p>
+      </CardContent>
+    </Card>
+  ) : (
+    utilisateursPagines.map((user) => (
+      <Card
+        key={user.id}
+        className="overflow-hidden rounded-2xl shadow-sm"
+      >
+        <CardContent className="space-y-4 p-4">
+          {/* IDENTITÉ, STATUT ET ACTIONS */}
+          <div className="flex items-start gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-sm font-bold text-primary">
+              {getInitiales(user)}
+            </div>
 
-                  <h3 className="font-semibold">
-                    Aucun utilisateur trouvé
-                  </h3>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="break-words font-bold">
+                  {user.prenom} {user.nom}
+                </h3>
 
-                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                    Modifiez les filtres ou créez un nouvel utilisateur.
-                  </p>
+                <Badge
+                  variant="outline"
+                  className={
+                    user.actif
+                      ? 'border-success/30 bg-success/10 text-success'
+                      : 'border-border bg-muted text-muted-foreground'
+                  }
+                >
+                  {user.actif ? 'Actif' : 'Inactif'}
+                </Badge>
+              </div>
 
-                </CardContent>
-              </Card>
-            ) : (
-              utilisateursFiltres.map(
-                (user) => (
-                  <Card
-                    key={user.id}
-                    className="overflow-hidden rounded-2xl shadow-sm"
-                  >
-                    <CardContent className="space-y-4 p-4">
+              <p className="mt-1 break-all text-sm text-muted-foreground">
+                {user.email}
+              </p>
 
-                      <div className="flex items-start justify-between gap-3">
+              {user.telephone && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {user.telephone}
+                </p>
+              )}
+            </div>
 
-                        <div className="min-w-0">
-
-                          <h3 className="break-words font-bold">
-                            {user.prenom}{' '}
-                            {user.nom}
-                          </h3>
-
-                          <p className="mt-1 break-all text-sm text-muted-foreground">
-                            {user.email}
-                          </p>
-
-                        </div>
-
-                        <Badge
-                          variant="outline"
-                          className={`shrink-0 ${
-                            user.actif
-                              ? 'border-success/30 bg-success/10 text-success'
-                              : 'border-border bg-muted text-muted-foreground'
-                          }`}
-                        >
-                          {user.actif
-                            ? 'Actif'
-                            : 'Inactif'}
-                        </Badge>
-
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-
-                        {(
-                          Array.isArray(
-                            user.roles
-                          )
-                            ? user.roles
-                            : []
-                        ).map(
-                          (role) => (
-                            <Badge
-                              key={role}
-                              variant="outline"
-                              className={getRoleClass(
-                                role
-                              )}
-                            >
-                              {getRoleLabel(
-                                role
-                              )}
-                            </Badge>
-                          )
-                        )}
-
-                      </div>
-
-                      <div className="rounded-xl bg-muted/40 p-3 text-sm">
-
-                        <span className="text-xs text-muted-foreground">
-                          Magasin
-                        </span>
-
-                        <div className="mt-1 font-medium">
-                          {user.magasin?.nom ??
-                            'Aucun magasin'}
-                        </div>
-
-                      </div>
-
-                      <Button
-                        type="button"
-                        className="w-full"
-                        variant={
-                          user.actif
-                            ? 'outline'
-                            : 'default'
-                        }
-                        disabled={
-                          togglingId ===
-                          user.id
-                        }
-                        onClick={() =>
-                          handleToggleActif(
-                            user
-                          )
-                        }
-                      >
-                        {togglingId ===
-                        user.id ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Mise à jour...
-                          </>
-                        ) : user.actif ? (
-                          'Désactiver le compte'
-                        ) : (
-                          'Activer le compte'
-                        )}
-                      </Button>
-
-                    </CardContent>
-                  </Card>
-                )
-              )
-            )}
-
+            <div className="shrink-0">
+              <ActionMenu items={obtenirActionsUtilisateur(user)} />
+            </div>
           </div>
+
+          {/* AFFECTATION ET RÔLE */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/30 px-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">
+                Affectation
+              </p>
+
+              <p className="mt-1 truncate text-sm font-semibold">
+                {user.magasin?.nom ?? 'Aucun magasin'}
+              </p>
+            </div>
+
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex flex-wrap justify-end gap-1.5">
+                {(Array.isArray(user.roles) ? user.roles : []).map((role) => (
+                  <Badge
+                    key={role}
+                    variant="outline"
+                    className={getRoleClass(role)}
+                  >
+                    {getRoleLabel(role)}
+                  </Badge>
+                ))}
+              </div>
+
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-background text-muted-foreground">
+                <Users className="h-4 w-4" />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    ))
+  )}
+</div>
+
+        {/* PAGINATION */}
+        <div className="flex flex-col items-center justify-between gap-3 border-t pt-4 sm:flex-row">
+          <p className="text-xs text-muted-foreground">
+            Affichage de {debutAffichage} à {finAffichage} sur{' '}
+            {utilisateursFiltres.length} utilisateur(s)
+          </p>
+
+          <Pagination
+            page={pageCourante}
+            totalPages={totalPages}
+            onChange={setPage}
+          />
+        </div>
         </>
       )}
 
@@ -1151,14 +1171,36 @@ export default function UtilisateursPage() {
           CREATION
       ===================================================== */}
 
-      <UserFormModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        onCree={async () => {
-          setModalOpen(false);
-          await refetch();
-        }}
+    <UserHistoryModal
+      open={Boolean(utilisateurHistorique)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setUtilisateurHistorique(null);
+        }
+      }}
+      user={utilisateurHistorique}
+      token={token}
       />
+
+      <UserFormModal
+      open={modalOpen}
+      onOpenChange={(open) => {
+        setModalOpen(open);
+
+        if (!open) {
+          setUtilisateurEnEdition(null);
+        }
+      }}
+      utilisateur={utilisateurEnEdition}
+      onCree={async () => {
+        setUtilisateurEnEdition(null);
+        await refetch();
+      }}
+      onModifie={async () => {
+        setUtilisateurEnEdition(null);
+        await refetch();
+      }}
+    />
 
     </div>
   );
