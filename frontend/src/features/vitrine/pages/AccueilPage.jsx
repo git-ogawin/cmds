@@ -13,6 +13,7 @@ import {
   Sparkles,
   ShoppingBasket,
   ChevronRight,
+  LogIn,
 } from 'lucide-react';
 import hero from '@/assets/hero.png';
 
@@ -243,7 +244,7 @@ export default function AccueilPage() {
               et au détail dans nos magasins.
             </p>
 
-            <div className="mt-10 flex flex-col sm:flex-row gap-4">
+            <div className="mt-10 flex flex-col sm:flex-row sm:flex-wrap gap-4">
 
               <Button
                 asChild
@@ -266,6 +267,18 @@ export default function AccueilPage() {
                 <Link to="/magasins">
                   Trouver un magasin
                   <MapPin className="w-5 h-5 ml-2" />
+                </Link>
+              </Button>
+
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="h-12 px-7 rounded-xl border-white/40 bg-white/10 text-white hover:bg-white hover:text-primary backdrop-blur-sm transition-all"
+              >
+                <Link to="/login" aria-label="Accéder à la connexion CMDS">
+                  Se connecter
+                  <LogIn className="w-5 h-5 ml-2" />
                 </Link>
               </Button>
 
