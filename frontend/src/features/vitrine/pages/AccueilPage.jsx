@@ -98,11 +98,14 @@ const ATOUTS = [
 ];
 
 export default function AccueilPage() {
-  const [magasins, setMagasins] = useState([]);
+ const [magasins, setMagasins] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [nombreProduits, setNombreProduits] = useState(null);
 
   const produitsRef = useRef(null);
   const [produitsEnPause, setProduitsEnPause] = useState(false);
+
+  
 
   /**
    * ============================================================
@@ -137,6 +140,39 @@ export default function AccueilPage() {
       actif = false;
     };
   }, []);
+
+  /**
+ * ============================================================
+ * CHARGEMENT DU NOMBRE DE PRODUITS
+ * ============================================================
+ *
+ * Récupère les produits enregistrés en base de données.
+ * Affiche le nombre total augmenté de 10.
+ */
+useEffect(() => {
+  let actif = true;
+
+  vitrineApi
+    .produits()
+    .then((data) => {
+      if (!actif) return;
+
+      const produits = Array.isArray(data) ? data : [];
+
+      setNombreProduits(produits.length + 10);
+    })
+    .catch((error) => {
+      console.error('Erreur lors du chargement des produits :', error);
+
+      if (actif) {
+        setNombreProduits(null);
+      }
+    });
+
+  return () => {
+    actif = false;
+  };
+}, []);
 
   /**
    * ============================================================
@@ -244,45 +280,58 @@ export default function AccueilPage() {
               et au détail dans nos magasins.
             </p>
 
-            <div className="mt-10 flex flex-col sm:flex-row sm:flex-wrap gap-4">
+         <div className="mt-10 flex flex-col sm:flex-row sm:flex-wrap items-center gap-4">
 
-              <Button
-                asChild
-                size="lg"
-                variant="secondary"
-                className="h-12 px-7 rounded-xl font-semibold shadow-xl hover:scale-[1.03] transition-transform"
+            {/* Découvrir les produits */}
+            <Button
+              asChild
+              size="lg"
+              variant="secondary"
+              className="h-12 w-full sm:w-auto px-7 rounded-xl font-semibold shadow-xl hover:scale-[1.03] transition-transform"
+            >
+              <Link
+                to="/produits"
+                className="!flex !flex-row !items-center !justify-center !flex-nowrap gap-2"
               >
-                <Link to="/produits">
-                  Découvrir nos produits
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </Link>
-              </Button>
+                <ArrowRight className="w-5 h-5 shrink-0" />
+                <span className="whitespace-nowrap">Découvrir nos produits</span>
+              </Link>
+            </Button>
 
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="h-12 px-7 rounded-xl border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white backdrop-blur-sm"
+            {/* Trouver un magasin */}
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="h-12 w-full sm:w-auto px-7 rounded-xl border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white backdrop-blur-sm"
+            >
+              <Link
+                to="/magasins"
+                className="!flex !flex-row !items-center !justify-center !flex-nowrap gap-2"
               >
-                <Link to="/magasins">
-                  Trouver un magasin
-                  <MapPin className="w-5 h-5 ml-2" />
-                </Link>
-              </Button>
+                <MapPin className="w-5 h-5 shrink-0" />
+                <span className="whitespace-nowrap">Trouver un magasin</span>
+              </Link>
+            </Button>
 
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="h-12 px-7 rounded-xl border-white/40 bg-white/10 text-white hover:bg-white hover:text-primary backdrop-blur-sm transition-all"
+            {/* Se connecter */}
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="h-12 w-full sm:w-auto px-7 rounded-xl border-white/40 bg-white/10 text-white hover:bg-white hover:text-primary backdrop-blur-sm transition-all"
+            >
+              <Link
+                to="/login"
+                aria-label="Accéder à la connexion CMDS"
+                className="!flex !flex-row !items-center !justify-center !flex-nowrap gap-2"
               >
-                <Link to="/login" aria-label="Accéder à la connexion CMDS">
-                  Se connecter
-                  <LogIn className="w-5 h-5 ml-2" />
-                </Link>
-              </Button>
+                <LogIn className="w-5 h-5 shrink-0" />
+                <span className="whitespace-nowrap">Se connecter</span>
+              </Link>
+            </Button>
 
-            </div>
+          </div>
 
             {/* Mini statistiques */}
             <div className="mt-12 flex flex-wrap gap-8 text-sm">
@@ -301,8 +350,10 @@ export default function AccueilPage() {
               <div className="w-px h-10 bg-white/20 hidden sm:block" />
 
               <div>
-                <p className="text-2xl font-bold">7+</p>
-                <p className="text-white/60">Produits vedettes</p>
+                <p className="text-2xl font-bold tabular-nums">
+                  {nombreProduits === null ? '—' : `${nombreProduits}+`}
+                </p>
+                <p className="text-white/60">Produits disponibles</p>
               </div>
             </div>
 

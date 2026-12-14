@@ -281,19 +281,7 @@ export default function PublicLayout() {
 
                   <Separator className="my-5" />
 
-                  <Button
-                    asChild
-                    className="w-full h-12 rounded-xl"
-                    onClick={() => setMenuOuvert(false)}
-                  >
-                    <Link
-                      to="/login"
-                      className="flex items-center justify-center gap-2"
-                    >
-                      Espace professionnel
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </Button>
+                  
                 </nav>
 
                 {/* Informations rapides */}
