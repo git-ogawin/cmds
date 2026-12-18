@@ -68,6 +68,7 @@ export const COMPANY_INFO = {
   rccm: "RB/PKO/24B1040",
   contact: "Tél : 01 96 14 87 51 / 01 68 31 66 34",
   email: "no-reply@cmds.bj",
+  contactEmail: "contact@cmds.bj",
   site: "www.cmds.bj",
 
   logo: "/images/logo.png",

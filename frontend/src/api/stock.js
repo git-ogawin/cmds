@@ -7,7 +7,7 @@ export const stockApi = {
   
   // NOUVELLE FONCTION D'EXPORT
   exportCatalogue: async (magasinId, token) => {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const baseUrl = import.meta.env.VITE_API_URL || '';
     const url = `${baseUrl}/api/stock/export/${magasinId}`;
     
     const res = await fetch(url, {

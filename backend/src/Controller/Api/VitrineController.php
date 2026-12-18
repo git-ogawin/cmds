@@ -26,7 +26,7 @@ class VitrineController extends AbstractController
     #[Route('/magasins', name: 'api_public_magasins', methods: ['GET'])]
     public function magasins(): JsonResponse
     {
-        $magasins = $this->magasins->findBy(['actif' => true, 'type' => TypeMagasin::POINT_DE_VENTE]);
+        $magasins = $this->magasins->findBy(['actif' => true]);
 
         return $this->json(array_map(fn ($m) => [
             'id' => (string) $m->getId(),

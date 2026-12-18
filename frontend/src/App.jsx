@@ -3,6 +3,8 @@ import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { ROLES } from './auth/roles';
 
+import PageTitle from './components/PageTitle';
+
 // Layouts
 import AppLayout from './components/layout/AppLayout';
 import PublicLayout from './components/layout/PublicLayout';
@@ -45,6 +47,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <PageTitle />
+        <ProfilEditModal />
+
         <Routes>
 
           {/* --- ROUTES PUBLIQUES (Vitrine) --- */}

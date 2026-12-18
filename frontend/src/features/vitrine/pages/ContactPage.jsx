@@ -3,6 +3,7 @@ import { vitrineApi } from '@/api/vitrine';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { COMPANY_INFO } from '@/constants/enums';
 import {
   AlertCircle,
   CheckCircle2,
@@ -420,7 +421,7 @@ export default function ContactPage() {
                       transition-colors
                     "
                   >
-                    no-reply@cmds.bj
+                    {COMPANY_INFO.contactEmail}
                   </a>
 
                 </div>
