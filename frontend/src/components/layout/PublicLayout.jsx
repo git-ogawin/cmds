@@ -361,7 +361,7 @@ export default function PublicLayout() {
                     CMDS Sarl
                   </span>
                   <span className="text-xs text-primary-foreground/60">
-                    Honorez l'Afrique Dans la Grandeur
+                    Comptoir Mondial de Distribution et de Service
                   </span>
                 </div>
               </Link>
